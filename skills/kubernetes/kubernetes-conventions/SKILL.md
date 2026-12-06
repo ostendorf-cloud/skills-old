@@ -75,6 +75,14 @@ How workloads reach the cluster and how they are organized.
 - Run as non root, read only root filesystem where the image supports it, capabilities dropped,
   no privilege escalation.
 - Standard labels and annotations: name, instance, version, component, part-of, managed-by.
+- Metrics are served on a dedicated metrics port, never on the main Service port. There is no
+  admin port.
+- The metrics port sits behind its own Service. Its type is fixed to `ClusterIP` and is not a
+  value. The main Service does not expose the metrics port.
+- The `ServiceMonitor` selects the metrics Service only.
+- `/healthz` and `/readyz` are served on the metrics port. The probes use that port.
+- Scrapers and kubelet probes both reach the metrics port. The default deny `NetworkPolicy`
+  gets an explicit allow for each, and the scraper rule admits the metrics port only.
 - A secret reaches a pod through the secret manager operator, never a plain `Secret` manifest with
   a value written into it.
 - A `NetworkPolicy` default denies ingress and egress per namespace, with explicit allows for what

@@ -34,6 +34,10 @@ Write a chart that renders correctly for every documented combination of values.
      `HTTPRoute` carries none; its TLS lives on the `Gateway`'s listener, owned by the cluster,
      see `kubernetes-conventions`.
    - resources, probes, security context and service account configurable with safe defaults.
+   - metrics get their own Service, separate from the main one. Its type is `ClusterIP`, written
+     in the template and not exposed as a value. The main Service carries no metrics port.
+   - the `ServiceMonitor` selects the metrics Service by its labels and never the main Service.
+     Probes target the metrics port, see `kubernetes-conventions`.
    - a checksum annotation on the pod template for a ConfigMap or Secret that must trigger a
      restart.
    - no CRD in `templates/`. CRDs are a separate concern, see `kubernetes-conventions`. The
@@ -69,6 +73,10 @@ Write a chart that renders correctly for every documented combination of values.
      renders an `HTTPRoute` and no `Ingress`, one asserts both flags on fails the render. Keep
      each as a `helm-unittest` case and as a must-fail render. The two must agree before a guard
      can be trusted.
+   - for metrics, two `helm-unittest` cases. One asserts the metrics Service has type `ClusterIP`
+     and that no values key changes it, and that the main Service has no metrics port. One asserts
+     the `ServiceMonitor` selector matches the labels of the metrics Service and not those of the
+     main Service. `kubeconform` checks schemas only and covers neither.
    - `helm-unittest` is a Helm plugin, not in `mise`'s curated registry. Pin it as a generic
      GitHub release backend entry in `mise.toml` instead of an ad hoc `helm plugin install`,
      version pinned the same way as every other tool. A task target builds the plugin directory
