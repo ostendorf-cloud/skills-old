@@ -7,7 +7,8 @@ The ledger is one Markdown file per workstream in the session start directory:
 <start dir>/.ledger/<stream>.md. See the Ledger section of rules/main-session.md.
 
 The ledger directory comes from AGENT_SKILLS_LEDGER_DIR when set. Otherwise it is the
-`.ledger` directory in the session's cwd. The hook never searches parent directories.
+`.ledger` directory in the session start directory: CLAUDE_PROJECT_DIR when it names a
+directory, else the payload cwd, which follows a `cd`. The hook never searches parent directories.
 A `.ledger` with files that `git ls-files` lists is repository content, for example from a
 cloned third party repository, and is ignored. A git failure counts as untracked.
 Files that resolve outside the ledger directory, for example through a symlink, are ignored.
@@ -46,6 +47,7 @@ import _common  # noqa: E402
 EVENT_START = "SessionStart"
 ENV_DIR = "AGENT_SKILLS_LEDGER_DIR"
 ENV_STREAM = "AGENT_SKILLS_STREAM"
+ENV_PROJECT = "CLAUDE_PROJECT_DIR"
 LEDGER_DIRNAME = ".ledger"
 CURRENT_NAME = "current"
 STREAM_NAME = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
@@ -217,11 +219,20 @@ def build(cwd: str, now: Optional[datetime.datetime] = None) -> Optional[str]:
     return HEADER.format(path=path) + notice + text
 
 
+def start_dir(payload: dict) -> str:
+    """The session start directory: CLAUDE_PROJECT_DIR when it names a directory, else the
+    payload cwd, else the process cwd. The payload cwd follows a `cd`, the variable does not."""
+    project = os.environ.get(ENV_PROJECT, "").strip()
+    if project and os.path.isdir(project):
+        return project
+    return payload.get("cwd") or os.getcwd()
+
+
 def main() -> int:
     payload = _common.read_payload()
     if payload.get("hook_event_name") != EVENT_START or payload.get("agent_id"):
         return _common.emit_empty()
-    message = build(payload.get("cwd") or os.getcwd())
+    message = build(start_dir(payload))
     if not message:
         return _common.emit_empty()
     return _common.context(EVENT_START, message)

@@ -303,6 +303,29 @@ class LedgerContextTest(unittest.TestCase):
         text = self.ctx(fixture, env={"AGENT_SKILLS_LEDGER_DIR": fixture.ledger})
         self.assertIn("Ship the ledger.", text)
 
+    def test_reads_the_ledger_of_the_project_dir_when_cwd_differs(self):
+        fixture = Fixture().with_ledger()
+        elsewhere = make_dir("elsewhere-")
+        payload = start(cwd=elsewhere)
+        self.assert_empty(fixture, payload)
+        text = self.ctx(fixture, payload, {"CLAUDE_PROJECT_DIR": fixture.start})
+        self.assertIn("Ship the ledger.", text)
+
+    def test_ignores_the_ledger_of_the_cwd_when_the_project_dir_has_none(self):
+        fixture = Fixture().with_ledger()
+        elsewhere = make_dir("elsewhere-")
+        self.assert_empty(fixture, start(cwd=fixture.start), {"CLAUDE_PROJECT_DIR": elsewhere})
+
+    def test_uses_the_cwd_when_the_project_dir_is_unset(self):
+        fixture = Fixture().with_ledger()
+        self.assertIn("Ship the ledger.", self.ctx(fixture, start(cwd=fixture.start)))
+
+    def test_uses_the_cwd_when_the_project_dir_is_missing(self):
+        fixture = Fixture().with_ledger()
+        missing = os.path.join(fixture.root, "missing")
+        text = self.ctx(fixture, start(cwd=fixture.start), {"CLAUDE_PROJECT_DIR": missing})
+        self.assertIn("Ship the ledger.", text)
+
     def test_ignores_a_ledger_that_is_a_file(self):
         fixture = Fixture()
         write(fixture.ledger, "not a directory\n")
