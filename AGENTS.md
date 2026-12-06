@@ -117,12 +117,10 @@ task doctor
 
 - Standard library only. Python 3.9 compatible. Exit 0 always, decisions go through the JSON
   protocol on stdout.
-- A hook denies, adds context or blocks a `Stop`. It asks only when the manifest says so.
-- An asking gate has no static `allow` rule for its command. The hook returns `allow` only for
-  a case it verified, so an error or timeout ends in the normal prompt. It never asks on error.
+- A hook denies, adds context or blocks a `Stop`. It asks only when the manifest says so, and only
+  for a command with no static `allow` rule. An error or timeout then ends in the normal prompt.
 - A deny names the rule and what to do instead in one or two sentences.
-- Unparseable input or an internal error prints `{}` and exits 0. A hook never blocks by
-  accident.
+- Unparseable input or an internal error prints `{}` and exits 0. A hook never blocks by accident.
 - Match on the command text after splitting on `&&`, `||`, `;` and `|`. A deny applies when any
   part matches.
 - Tests feed a payload on stdin and assert the decision. Test names state the behaviour:
