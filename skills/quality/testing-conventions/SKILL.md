@@ -77,6 +77,15 @@ When a test is written, what earns one, and the environment as part of the contr
 - Independent of execution order.
 - No sleep to wait for timing. Wait on the condition instead.
 
+### Golden files
+
+- A golden file never carries an extension a formatter handles: `.html`, `.json`, `.md`, `.yaml`.
+  Use `.golden`.
+- A comment names the test that writes the fixture and the flag, for example `-update`.
+- A formatter ignore for the fixture directory is no substitute. The extension holds on every
+  machine without a config.
+- A fixture that must keep a real extension gets an ignore entry and a comment.
+
 ### A failing test
 
 - Never deleted, skipped or weakened to make a run pass.
@@ -103,6 +112,7 @@ When a test is written, what earns one, and the environment as part of the contr
 - A database policy test's query carries no predicate repeating the policy's own condition.
 - An environment input has an empty or redirected case.
 - Tests stay deterministic, independent, network free, sleep free.
+- A golden file ends in `.golden`, and a comment names the test and flag that write it.
 - No failing test removed, skipped or weakened. A flaky test fixed or reported.
 - A rewritten check, matcher or gate carries its before/after comparison table in the pull
   request, with every input the old version rejected still rejected or its change named.

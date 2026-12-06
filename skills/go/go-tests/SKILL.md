@@ -28,7 +28,7 @@ Procedure and conventions for adding tests to a Go module.
 6. HTTP: `httptest.NewServer` for a client, `httptest.NewRequest` plus `httptest.NewRecorder`
    for a handler. Exercise the real chain, including middleware.
 7. Large expected output: a golden file under `testdata/`, refreshed behind a `-update` flag.
-   Review a golden diff like code.
+   Review a golden diff like code. Name the file `*.golden`, see `testing-conventions`.
 8. Run `go test ./...`, iterate with `-run 'TestName/case'`.
 9. Finish with `go test -race -count=1 ./...`.
 
@@ -93,7 +93,7 @@ Procedure and conventions for adding tests to a Go module.
 - A refusal asserted on the typed error or its code, never the message.
 - Hand written fakes, no mock framework.
 - HTTP exercised through `httptest` against the real chain.
-- Golden files in `testdata/`, diffs reviewed.
+- Golden files in `testdata/` as `*.golden`, diffs reviewed.
 - Edge cases and failure paths explicit.
 - `go test -race -count=1 ./...` passes locally and in CI.
 
