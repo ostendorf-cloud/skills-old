@@ -275,6 +275,12 @@ TRIGGERS = (
         r"webseite (bauen|erstellen|pr(ü|ue)fen))\b",
     ),
     (
+        "preview-screenshots",
+        r"\b((add|build|create|generate|update|regenerate|review|check) (the |an? |new )?"
+        r"((interface|app|ui) previews?|(app |interface |ui )?preview screenshots?)|"
+        r"(vorschaubilder|vorschau-?screenshots?)\b.{0,30}\b(bauen|erstellen|erzeugen|pr(ü|ue)fen))\b",
+    ),
+    (
         "agent-briefs",
         r"\b(write (a |the )?(sub)?agent brief|"
         r"write (a |the )?brief for (the |an? )?(sub)?agent\w*|"
