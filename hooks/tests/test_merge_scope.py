@@ -110,6 +110,16 @@ class MergeScopeTest(unittest.TestCase):
     def test_stays_silent_for_a_search_pipeline_without_a_wrapper(self):
         self.assertIsNone(decision(self.run_merge("grep -rn 'hLogin|gh' src | sort | uniq")))
 
+    def test_stays_silent_for_rg_without_a_replace_flag_and_for_grep_recursive(self):
+        self.assertIsNone(decision(self.run_merge("rg -in 'gh|hg' src")))
+        self.assertIsNone(decision(self.run_merge("grep -rn 'gh|hg' src")))
+
+    def test_asks_for_an_rg_replace_flag_with_a_quoted_pattern(self):
+        self.assert_asks("rg -r '${x}gh' pr src")
+        self.assert_asks("rg -nr '${x}gh' pr src")
+        self.assert_asks("rg --replace '${x}gh' pr src")
+        self.assert_asks("rg --replace='${x}gh' pr src")
+
     def test_asks_for_a_function_that_shadows_a_search_tool(self):
         self.assert_asks("grep() { ${x}; }; grep '${x}gh' pr")
         self.assert_asks("function rg { ${x}; }; rg '${x}gh' pr")

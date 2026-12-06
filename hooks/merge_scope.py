@@ -248,10 +248,19 @@ def _is_inert_quoted(word: str) -> bool:
     return word[0] == "'" or not any(char in inner for char in "$`")
 
 
+def _is_replace_flag(word: str) -> bool:
+    """Whether word may be an rg replace flag, which copies pattern text into the output."""
+    if word.startswith("--"):
+        return word == "--replace" or word.startswith("--replace=")
+    return word.startswith("-") and "r" in word
+
+
 def _is_search_command(words: list[str]) -> bool:
     """Whether the part runs a bare search tool, so a quoted word after it is only a pattern."""
     if not words:
         return False
+    if words[0] == "rg":
+        return not any(_is_replace_flag(word) for word in words[1:])
     if words[0] in SEARCH_TOOLS:
         return True
     return words[0] == "git" and len(words) > 1 and words[1] == "grep"
