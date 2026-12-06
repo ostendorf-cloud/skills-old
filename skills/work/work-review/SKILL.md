@@ -26,7 +26,7 @@ Judge one pushed pull request as a different agent than the one that built it.
   `rules/`, `agents/`, `settings/`, CI workflows and actions, release configuration, secret,
   token or authentication code, network exposure, or more than 800 changed lines outside lock
   and generated files. A `reviewer` that finds a match posts no verdict and reports `boundary`.
-- Token code handles a credential value. A refusal audit hook is a `hooks/` path, token code only then.
+- Token code handles a credential value. A refusal audit hook is token code only if it does.
 
 ## Steps
 
