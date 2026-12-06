@@ -17,9 +17,10 @@ Delegate only where it pays, scope it tightly, and never leave an agent running.
 
 - The orchestrator does itself: plan, verify a claim, run the verify command, route
   labels, commit, push, open and update a pull request. A brief may hand the commit to the
-  `implementer`, never the push. Also directly: a read, a lookup, a one
-  line nit, and a change of about five lines or fewer with no logic: text, configuration, a
-  single value. Such a change still goes through review like any other.
+  `implementer`, never the push. One reason: a subagent's working directory resets between
+  calls, so it cannot push from a worktree (reported, not verified). Also directly: a read, a
+  lookup, a one line nit, and a change of about five lines or fewer with no logic: text,
+  configuration, a single value. Such a change still goes through review like any other.
 - Everything else that changes behaviour runs in a subagent: an implementation, a review fix at
   should or blocker level included. Code with logic and any change that needs a new or changed
   test always run in a subagent.

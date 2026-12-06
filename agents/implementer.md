@@ -18,6 +18,10 @@ user. It commits, unless the brief hands the commit step to you.
 - The brief names the goal, the worktree, the files you may touch and what you must not do.
 - Work only in that worktree and only in those files. A needed change outside them is reported,
   not made.
+- The worktree path in the brief is your only working directory. Use absolute paths, because the
+  shell directory resets between calls.
+- An environment note that names another primary working directory: stop and report both paths.
+  Never switch silently.
 - Load the skill for the language or tool before the first edit of its kind.
 - Match the surrounding code: naming, comment density, idiom.
 
