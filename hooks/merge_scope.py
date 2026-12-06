@@ -1,22 +1,36 @@
 #!/usr/bin/env python3
 # Copyright 2026 Simon Ostendorf
 # SPDX-License-Identifier: Apache-2.0
-"""PreToolUse hook on Bash. Asks the user before `gh pr merge` unless the merge is covered
-by the no confirmation rule: the pull request belongs to a listed organisation, is not a
-release pull request and does not sit in an infrastructure repository.
+"""PreToolUse hook on Bash. Decides whether a `gh pr merge` needs the user's yes.
 
-The hook sees the scope only. Review verdict and CI state are rules the session follows.
+The hook allows a merge only when it verifies the safe case, and asks for every other
+command that mentions a merge. It stays silent for a command that is no merge at all.
+`gh pr merge` has no static allow or ask rule in settings. A hook that errors, times out or
+prints `{}` therefore ends in the normal permission prompt.
 
-The repository comes from `--repo` or `-R`, else from a pull request URL argument, else from
-the `origin` remote of the session directory. A repository the hook cannot resolve asks.
-A release pull request carries a `release: ...` or `autorelease: ...` label. The hook reads
-the labels with one `gh pr view` call, and a failed call asks.
+The safe case is an allowlist, not a blocklist. The command is exactly one part. It starts
+with the literal tokens `gh pr merge`. Every later token is one of: one selector (number,
+branch name or pull request URL), `--merge`, `--squash`, `--rebase`, `--delete-branch`,
+`--match-head-commit <sha>`, and `--repo <owner/name>`, `--repo=<owner/name>` or
+`-R <owner/name>`. The command text and the hook environment do not mention GH_REPO or
+GH_HOST. The repository comes from the URL selector and the repository flag, which must
+agree, else from `gh repo view --json nameWithOwner` in the session directory, which honours
+`gh repo set-default`. Then:
 
-The organisation list is the constant DEFAULT_ORGANISATIONS, replaced by the comma
-separated AGENT_SKILLS_MERGE_ORGANISATIONS. The infrastructure repository is a repository
-name that is, or starts or ends with, `infra` or `infrastructure` (dash separated), plus the
-owner/name entries of AGENT_SKILLS_MERGE_ASK_REPOSITORIES. The local overlay sets both
-variables through its `env` block.
+- the owner is in the organisation list,
+- the repository name is no infrastructure repository,
+- the pull request carries no release label.
+
+Review verdict and CI state are rules the session follows, the hook cannot see them.
+
+The organisation list is the constant DEFAULT_ORGANISATIONS, replaced by the comma separated
+AGENT_SKILLS_MERGE_ORGANISATIONS. An infrastructure repository is a name that is, or starts
+or ends with, `infra` or `infrastructure` (dash separated), plus the owner/name entries of
+AGENT_SKILLS_MERGE_ASK_REPOSITORIES. Release labels are `release: ...` and `autorelease: ...`,
+plus the names in AGENT_SKILLS_MERGE_RELEASE_LABELS, for a release tool whose pending label
+was renamed. The local overlay sets the variables through its `env` block.
+
+Inner timeouts: two `gh` calls of at most 10 seconds each, below the 30 second manifest timeout.
 """
 
 import json
@@ -37,141 +51,166 @@ DEFAULT_ORGANISATIONS = ("ostendorf-cloud",)
 
 ORGANISATIONS_ENV = "AGENT_SKILLS_MERGE_ORGANISATIONS"
 ASK_REPOSITORIES_ENV = "AGENT_SKILLS_MERGE_ASK_REPOSITORIES"
+RELEASE_LABELS_ENV = "AGENT_SKILLS_MERGE_RELEASE_LABELS"
+
+GH_CALL_TIMEOUT = 10
 
 INFRASTRUCTURE_NAME = re.compile(r"(^|-)(infra|infrastructure)(-|$)")
 RELEASE_LABEL = re.compile(r"^(auto)?release:")
-PULL_URL = re.compile(r"^https?://[^/\s]+/([^/\s]+)/([^/\s]+)/pull/\d+")
-REMOTE_URL = re.compile(r"[:/]([^/:\s]+)/([^/\s]+?)(?:\.git)?/?$")
+MENTIONS_MERGE = re.compile(r"\bgh\b.*\bmerge\b|\bmerge\b.*\bgh\b")
+SELECTOR_NUMBER = re.compile(r"^\d+$")
+SELECTOR_BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+SELECTOR_URL = re.compile(r"^https://([A-Za-z0-9.-]+)/([\w.-]+)/([\w.-]+)/pull/\d+/?$")
+REPOSITORY = re.compile(r"^([\w.-]+)/([\w.-]+)$")
+SHA = re.compile(r"^[0-9a-fA-F]{7,64}$")
 
-MERGE_VALUE_FLAGS = {
-    "-b",
-    "--body",
-    "-F",
-    "--body-file",
-    "-t",
-    "--subject",
-    "-A",
-    "--author-email",
-    "--match-head-commit",
-}
-REPO_FLAGS = ("--repo", "-R")
+PLAIN_FLAGS = {"--merge", "--squash", "--rebase", "--delete-branch"}
+ENVIRONMENT_NAMES = ("GH_REPO", "GH_HOST")
 
 
 def split_list(value: str) -> list[str]:
-    return [item.strip() for item in value.split(",") if item.strip()]
+    return [item.strip().lower() for item in value.split(",") if item.strip()]
 
 
 def organisations() -> list[str]:
     configured = split_list(os.environ.get(ORGANISATIONS_ENV, ""))
-    return [item.lower() for item in (configured or list(DEFAULT_ORGANISATIONS))]
+    return configured or [item.lower() for item in DEFAULT_ORGANISATIONS]
 
 
-def ask_repositories() -> list[str]:
-    return [item.lower() for item in split_list(os.environ.get(ASK_REPOSITORIES_ENV, ""))]
+def parse_merge(command: str) -> Optional[tuple[Optional[str], Optional[str]]]:
+    """The (selector, repository) of a command that fits the allowlist, else None.
 
-
-def merge_arguments(tokens: list[str]) -> Optional[tuple[Optional[str], Optional[str]]]:
-    """The (selector, repo flag value) of a `gh pr merge` token list, or None for any
-    other command. Each element is None when the command does not give it."""
-    dispatch = _common.gh_dispatch(tokens)
-    if len(dispatch) < 2 or dispatch[0] != "pr":
+    The command must be exactly one part, `gh pr merge` first, and every later token
+    allowlisted. Either element is None when the command does not give it.
+    """
+    if len(_common.command_parts(command)) != 1:
         return None
-    if _common.subcommand_after(dispatch[1:], space_form_takes_value=True) != "merge":
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return None
+    if tokens[:3] != ["gh", "pr", "merge"]:
         return None
 
-    rest = tokens[tokens.index("merge") + 1 :] if "merge" in tokens else []
     selector: Optional[str] = None
-    repo: Optional[str] = None
-    index = 0
-    while index < len(rest):
-        token = rest[index]
-        if token in REPO_FLAGS:
-            repo = rest[index + 1] if index + 1 < len(rest) else None
+    repository: Optional[str] = None
+    index = 3
+    while index < len(tokens):
+        token = tokens[index]
+        value: Optional[str] = None
+        if token in PLAIN_FLAGS:
+            index += 1
+            continue
+        if token in ("--repo", "-R", "--match-head-commit"):
+            if index + 1 >= len(tokens):
+                return None
+            value = tokens[index + 1]
             index += 2
         elif token.startswith("--repo="):
-            repo = token[len("--repo=") :]
+            token, value = "--repo", token[len("--repo=") :]
             index += 1
-        elif token in MERGE_VALUE_FLAGS:
-            index += 2
         elif token.startswith("-"):
-            index += 1
+            return None
         else:
-            if selector is None:
-                selector = token
+            if selector is not None:
+                return None
+            patterns = (SELECTOR_NUMBER, SELECTOR_BRANCH, SELECTOR_URL)
+            if not any(pattern.match(token) for pattern in patterns):
+                return None
+            selector = token
             index += 1
-    return selector, repo
+            continue
+
+        if token == "--match-head-commit":
+            if not SHA.match(value):
+                return None
+        else:
+            if not REPOSITORY.match(value) or repository not in (None, value):
+                return None
+            repository = value
+
+    return selector, repository
 
 
-def owner_and_name(spec: str) -> Optional[tuple[str, str]]:
-    """The lowercase (owner, name) of `[HOST/]OWNER/REPO`, or None."""
-    parts = [part for part in spec.strip().split("/") if part]
-    if len(parts) < 2:
+def run_gh(args: list[str], cwd: Optional[str]) -> Optional[str]:
+    """Stdout of one gh call, or None when it fails or times out."""
+    try:
+        result = subprocess.run(
+            ["gh", *args],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=GH_CALL_TIMEOUT,
+            env=os.environ.copy(),
+        )
+    except Exception:
         return None
-    return parts[-2].lower(), parts[-1].lower()
+    return result.stdout if result.returncode == 0 else None
 
 
 def resolve_repository(
-    selector: Optional[str], repo_flag: Optional[str], cwd: Optional[str]
+    selector: Optional[str], flag: Optional[str], cwd: Optional[str]
 ) -> Optional[tuple[str, str]]:
-    if repo_flag:
-        return owner_and_name(repo_flag)
-    if selector:
-        match = PULL_URL.match(selector)
-        if match:
-            return match.group(1).lower(), match.group(2).lower()
-    remote = _common.run_git(["remote", "get-url", "origin"], cwd)
-    if not remote:
+    """The lowercase (owner, name) the merge acts on, or None when it cannot be told."""
+    url = SELECTOR_URL.match(selector) if selector else None
+    named = REPOSITORY.match(flag) if flag else None
+    if url:
+        if url.group(1).lower() != "github.com":
+            return None
+        found = (url.group(2).lower(), url.group(3).lower())
+        if named and (named.group(1).lower(), named.group(2).lower()) != found:
+            return None
+        return found
+    if named:
+        return named.group(1).lower(), named.group(2).lower()
+    output = run_gh(["repo", "view", "--json", "nameWithOwner"], cwd)
+    try:
+        match = REPOSITORY.match(json.loads(output or "")["nameWithOwner"])
+    except Exception:
         return None
-    match = REMOTE_URL.search(remote)
-    if not match:
-        return None
-    return match.group(1).lower(), match.group(2).lower()
+    return (match.group(1).lower(), match.group(2).lower()) if match else None
 
 
 def is_release_pull_request(
-    selector: Optional[str], repo_flag: Optional[str], cwd: Optional[str]
+    selector: Optional[str], flag: Optional[str], cwd: Optional[str]
 ) -> bool:
-    """Whether the pull request carries a release label. True when the labels cannot be read,
-    so an unknown pull request asks."""
-    command = ["gh", "pr", "view"]
+    """Whether the pull request carries a release label. True when the labels cannot be
+    read, so an unknown pull request asks."""
+    args = ["pr", "view"]
     if selector:
-        command.append(selector)
-    if repo_flag:
-        command += ["--repo", repo_flag]
-    command += ["--json", "labels"]
+        args.append(selector)
+    if flag and not (selector and SELECTOR_URL.match(selector)):
+        args += ["--repo", flag]
+    args += ["--json", "labels"]
+    output = run_gh(args, cwd)
     try:
-        result = subprocess.run(
-            command, cwd=cwd, capture_output=True, text=True, timeout=10, env=os.environ.copy()
-        )
-        if result.returncode != 0:
-            return True
-        labels = json.loads(result.stdout).get("labels") or []
-        names = [str(label.get("name", "")) for label in labels]
+        labels = json.loads(output or "")["labels"] or []
+        names = [str(label["name"]).lower() for label in labels]
     except Exception:
         return True
-    return any(RELEASE_LABEL.match(name.lower()) for name in names)
+    extra = split_list(os.environ.get(RELEASE_LABELS_ENV, ""))
+    return any(RELEASE_LABEL.match(name) or name in extra for name in names)
 
 
-def ask_reason(part: str, cwd: Optional[str]) -> Optional[str]:
-    """Why the merge in part needs the user's yes, or None when it is covered."""
-    try:
-        tokens = shlex.split(part)
-    except ValueError:
-        return None
-    parsed = merge_arguments(tokens)
+def ask_reason(command: str, cwd: Optional[str]) -> Optional[str]:
+    """Why the merge needs the user's yes, or None when the safe case is verified."""
+    if any(name in command or name in os.environ for name in ENVIRONMENT_NAMES):
+        return "The command or its environment redirects gh to another repository or host."
+    parsed = parse_merge(command)
     if parsed is None:
-        return None
-    selector, repo_flag = parsed
+        return "This merge is not a plain gh pr merge with allowlisted arguments."
+    selector, flag = parsed
 
-    resolved = resolve_repository(selector, repo_flag, cwd)
+    resolved = resolve_repository(selector, flag, cwd)
     if resolved is None:
-        return "The repository of this merge cannot be resolved."
+        return "The repository of this merge cannot be resolved, or two sources disagree."
     owner, name = resolved
     if owner not in organisations():
         return f"{owner}/{name} is outside the organisations that merge without confirmation."
-    if INFRASTRUCTURE_NAME.search(name) or f"{owner}/{name}" in ask_repositories():
+    asked = split_list(os.environ.get(ASK_REPOSITORIES_ENV, ""))
+    if INFRASTRUCTURE_NAME.search(name) or f"{owner}/{name}" in asked:
         return f"{owner}/{name} is an infrastructure repository."
-    if is_release_pull_request(selector, repo_flag, cwd):
+    if is_release_pull_request(selector, flag, cwd):
         return "This is a release pull request, or its labels could not be read."
     return None
 
@@ -179,19 +218,14 @@ def ask_reason(part: str, cwd: Optional[str]) -> Optional[str]:
 def main() -> int:
     payload = _common.read_payload()
     command = (payload.get("tool_input") or {}).get("command") or ""
-    if not command:
+    if not MENTIONS_MERGE.search(_common.mask_quoted(command)):
         return _common.emit_empty()
     cwd = payload.get("cwd") or None
 
-    for raw_part in _common.command_parts(command):
-        part = _common.normalize_command_part(raw_part)
-        if _common.command_name(part) != "gh":
-            continue
-        reason = ask_reason(part, cwd)
-        if reason:
-            return _common.ask(EVENT, f"{reason} A merge here needs an explicit yes from the user.")
-
-    return _common.emit_empty()
+    reason = ask_reason(command, cwd)
+    if reason:
+        return _common.ask(EVENT, f"{reason} A merge here needs an explicit yes from the user.")
+    return _common.allow(EVENT, "Merge inside the organisation, no release or infrastructure.")
 
 
 if __name__ == "__main__":

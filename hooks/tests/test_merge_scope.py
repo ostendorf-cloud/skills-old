@@ -3,13 +3,24 @@
 """Tests for merge_scope.py. A fake gh first on the path stands in for the tracker."""
 
 import os
-import subprocess
+import sys
 import tempfile
 import unittest
 
-from helper import bash_payload, decision, reason, run_hook
+from helper import HOOKS_DIR, bash_payload, decision, reason, run_hook
 
-ORG = "ostendorf-cloud"
+sys.path.insert(0, HOOKS_DIR)
+from merge_scope import DEFAULT_ORGANISATIONS  # noqa: E402
+
+ORG = DEFAULT_ORGANISATIONS[0]
+OTHER = "someone-else"
+OVERLAY_VARIABLES = (
+    "AGENT_SKILLS_MERGE_ORGANISATIONS",
+    "AGENT_SKILLS_MERGE_ASK_REPOSITORIES",
+    "AGENT_SKILLS_MERGE_RELEASE_LABELS",
+    "GH_REPO",
+    "GH_HOST",
+)
 
 
 class MergeScopeTest(unittest.TestCase):
@@ -18,101 +29,174 @@ class MergeScopeTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.bin = os.path.join(self.tmp.name, "bin")
         os.mkdir(self.bin)
-        self.set_labels("[]")
-        self.checkout = os.path.join(self.tmp.name, "checkout")
-        os.mkdir(self.checkout)
+        self.set_gh(f"{ORG}/tools", "[]")
 
-    def set_labels(self, labels_json, exit_code=0):
-        """Installs a fake gh whose `pr view --json labels` prints labels_json."""
+    def set_gh(self, default_repo, labels_json, repo_exit=0, pr_exit=0):
+        """Installs a fake gh. `repo view` prints default_repo, `pr view` prints the labels."""
+        script = (
+            "#!/bin/sh\n"
+            'if [ "$1 $2" = "repo view" ]; then\n'
+            f'  echo \'{{"nameWithOwner": "{default_repo}"}}\'\n'
+            f"  exit {repo_exit}\n"
+            "fi\n"
+            f"echo '{{\"labels\": {labels_json}}}'\n"
+            f"exit {pr_exit}\n"
+        )
         gh = os.path.join(self.bin, "gh")
         with open(gh, "w", encoding="utf-8") as handle:
-            handle.write(f"#!/bin/sh\necho '{{\"labels\": {labels_json}}}'\nexit {exit_code}\n")
+            handle.write(script)
         os.chmod(gh, 0o755)
 
-    def set_origin(self, url):
-        subprocess.run(["git", "init", "-q", self.checkout], check=True)
-        subprocess.run(["git", "-C", self.checkout, "remote", "add", "origin", url], check=True)
-
     def run_merge(self, command, extra_env=None):
-        env = dict(os.environ)
-        for key in ("AGENT_SKILLS_MERGE_ORGANISATIONS", "AGENT_SKILLS_MERGE_ASK_REPOSITORIES"):
-            env.pop(key, None)
+        env = {k: v for k, v in os.environ.items() if k not in OVERLAY_VARIABLES}
         env["PATH"] = self.bin + os.pathsep + env.get("PATH", "")
         env.update(extra_env or {})
-        return run_hook("merge_scope.py", bash_payload(command, self.checkout), env=env)
+        return run_hook("merge_scope.py", bash_payload(command, self.tmp.name), env=env)
 
-    def test_stays_silent_for_a_merge_inside_the_organisation(self):
-        out = self.run_merge(f"gh pr merge 12 --repo {ORG}/tools --merge")
-        self.assertIsNone(decision(out))
+    def assert_allows(self, command, extra_env=None):
+        self.assertEqual(decision(self.run_merge(command, extra_env)), "allow", command)
+
+    def assert_asks(self, command, extra_env=None):
+        self.assertEqual(decision(self.run_merge(command, extra_env)), "ask", command)
+
+    def test_allows_a_merge_inside_the_organisation(self):
+        self.assert_allows(f"gh pr merge 12 --repo {ORG}/tools --merge")
+
+    def test_allows_every_allowlisted_argument(self):
+        sha = "0123456789abcdef0123456789abcdef01234567"
+        self.assert_allows(
+            f"gh pr merge feat/x --rebase --delete-branch --match-head-commit {sha} -R {ORG}/tools"
+        )
+        self.assert_allows(f"gh pr merge 12 --squash --repo={ORG}/tools")
+
+    def test_allows_a_pull_request_url_inside_the_organisation(self):
+        self.assert_allows(f"gh pr merge https://github.com/{ORG}/tools/pull/12 --merge")
+
+    def test_allows_a_url_with_the_same_repo_flag(self):
+        self.assert_allows(f"gh pr merge https://github.com/{ORG}/tools/pull/12 --repo {ORG}/tools")
+
+    def test_resolves_the_repository_through_gh_when_no_flag_is_given(self):
+        self.assert_allows("gh pr merge 12 --merge")
+
+    def test_stays_silent_for_a_command_that_is_no_merge(self):
+        for command in ("gh pr view 12", "git commit -m 'note on gh pr merge'", "ls"):
+            self.assertIsNone(decision(self.run_merge(command)), command)
 
     def test_asks_for_a_merge_outside_the_organisation(self):
-        out = self.run_merge("gh pr merge 12 --repo someone-else/tools --merge")
+        out = self.run_merge(f"gh pr merge 12 --repo {OTHER}/tools --merge")
         self.assertEqual(decision(out), "ask")
-        self.assertIn("someone-else/tools", reason(out))
+        self.assertIn(f"{OTHER}/tools", reason(out))
+
+    def test_asks_when_the_default_repository_is_outside_the_organisation(self):
+        self.set_gh(f"{OTHER}/tools", "[]")
+        self.assert_asks("gh pr merge 12 --merge")
+
+    def test_asks_when_the_default_repository_cannot_be_resolved(self):
+        self.set_gh(f"{ORG}/tools", "[]", repo_exit=1)
+        self.assert_asks("gh pr merge 12 --merge")
 
     def test_asks_for_a_merge_in_an_infrastructure_repository(self):
-        out = self.run_merge(f"gh pr merge 12 --repo {ORG}/infrastructure --merge")
-        self.assertEqual(decision(out), "ask")
-        self.assertIn("infrastructure", reason(out))
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/infrastructure --merge")
 
     def test_asks_for_a_repository_listed_in_the_overlay(self):
-        out = self.run_merge(
-            f"gh pr merge 12 --repo {ORG}/platform --merge",
-            {"AGENT_SKILLS_MERGE_ASK_REPOSITORIES": f"{ORG}/platform"},
-        )
-        self.assertEqual(decision(out), "ask")
-
-    def test_asks_for_a_release_pull_request(self):
-        self.set_labels('[{"name": "release: pending"}]')
-        out = self.run_merge(f"gh pr merge 12 --repo {ORG}/tools --merge")
-        self.assertEqual(decision(out), "ask")
-        self.assertIn("release", reason(out))
-
-    def test_asks_for_a_release_please_pull_request(self):
-        self.set_labels('[{"name": "autorelease: pending"}]')
-        out = self.run_merge(f"gh pr merge 12 --repo {ORG}/tools --merge")
-        self.assertEqual(decision(out), "ask")
-
-    def test_asks_when_the_labels_cannot_be_read(self):
-        self.set_labels("[]", exit_code=1)
-        out = self.run_merge(f"gh pr merge 12 --repo {ORG}/tools --merge")
-        self.assertEqual(decision(out), "ask")
-
-    def test_asks_when_the_repository_cannot_be_resolved(self):
-        out = self.run_merge("gh pr merge 12 --merge")
-        self.assertEqual(decision(out), "ask")
-        self.assertIn("cannot be resolved", reason(out))
-
-    def test_reads_the_repository_from_the_origin_remote(self):
-        self.set_origin(f"git@github.com:{ORG}/tools.git")
-        out = self.run_merge("gh pr merge 12 --merge")
-        self.assertIsNone(decision(out))
-
-    def test_asks_for_an_origin_outside_the_organisation(self):
-        self.set_origin("https://github.com/someone-else/tools.git")
-        out = self.run_merge("gh pr merge 12 --merge")
-        self.assertEqual(decision(out), "ask")
-
-    def test_reads_the_repository_from_a_pull_request_url(self):
-        out = self.run_merge(f"gh pr merge https://github.com/{ORG}/tools/pull/12 --merge")
-        self.assertIsNone(decision(out))
-        out = self.run_merge("gh pr merge https://github.com/someone-else/tools/pull/12")
-        self.assertEqual(decision(out), "ask")
+        env = {"AGENT_SKILLS_MERGE_ASK_REPOSITORIES": f"{ORG}/platform"}
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/platform --merge", env)
 
     def test_overlay_replaces_the_organisation_list(self):
         env = {"AGENT_SKILLS_MERGE_ORGANISATIONS": "other-org"}
-        out = self.run_merge(f"gh pr merge 12 --repo {ORG}/tools --merge", env)
-        self.assertEqual(decision(out), "ask")
-        out = self.run_merge("gh pr merge 12 --repo other-org/tools --merge", env)
-        self.assertIsNone(decision(out))
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --merge", env)
+        self.assert_allows("gh pr merge 12 --repo other-org/tools --merge", env)
 
-    def test_ignores_commands_that_are_not_a_merge(self):
-        for command in ("gh pr view 12 --repo someone-else/tools", "gh pr review 12 --approve"):
-            self.assertIsNone(decision(self.run_merge(command)))
+    def test_asks_for_a_release_pull_request(self):
+        self.set_gh(f"{ORG}/tools", '[{"name": "release: pending"}]')
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --merge")
 
-    def test_finds_a_merge_in_a_chain(self):
-        out = self.run_merge("gh pr checks 12 && gh pr merge 12 --repo someone-else/tools")
-        self.assertEqual(decision(out), "ask")
+    def test_asks_for_a_release_please_pull_request(self):
+        self.set_gh(f"{ORG}/tools", '[{"name": "autorelease: pending"}]')
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --merge")
+
+    def test_asks_for_a_renamed_release_label_from_the_overlay(self):
+        self.set_gh(f"{ORG}/tools", '[{"name": "Ship It"}]')
+        command = f"gh pr merge 12 --repo {ORG}/tools --merge"
+        self.assert_allows(command)
+        self.assert_asks(command, {"AGENT_SKILLS_MERGE_RELEASE_LABELS": "ship it"})
+
+    def test_asks_when_the_labels_cannot_be_read(self):
+        self.set_gh(f"{ORG}/tools", "[]", pr_exit=1)
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --merge")
+
+    def test_asks_for_the_repo_flag_before_merge(self):
+        self.assert_asks(f"gh pr merge --repo {OTHER}/tools 12")
+
+    def test_asks_for_the_repo_flag_before_the_pr_noun(self):
+        self.assert_asks(f"gh --repo {OTHER}/tools pr merge 12")
+
+    def test_asks_for_the_repo_flag_between_gh_and_merge(self):
+        self.assert_asks(f"gh pr -R {OTHER}/tools merge 12")
+
+    def test_asks_for_the_attached_short_repo_flag(self):
+        self.assert_asks(f"gh pr merge 12 -R{OTHER}/tools")
+
+    def test_asks_for_the_short_repo_flag_with_an_equals_sign(self):
+        self.assert_asks(f"gh pr merge 12 -R={OTHER}/tools")
+
+    def test_asks_for_gh_repo_as_a_prefix(self):
+        self.assert_asks(f"GH_REPO={OTHER}/tools gh pr merge 12 --merge")
+
+    def test_asks_for_gh_repo_through_env(self):
+        self.assert_asks(f"env GH_REPO={OTHER}/tools gh pr merge 12 --merge")
+
+    def test_asks_for_gh_repo_exported_earlier(self):
+        self.assert_asks(f"export GH_REPO={OTHER}/tools && gh pr merge 12 --merge")
+
+    def test_asks_for_gh_repo_in_the_hook_environment(self):
+        self.assert_asks("gh pr merge 12 --merge", {"GH_REPO": f"{OTHER}/tools"})
+
+    def test_asks_for_a_gh_host_prefix(self):
+        self.assert_asks("GH_HOST=example.com gh pr merge 12 --merge")
+
+    def test_asks_when_the_url_and_the_repo_flag_name_different_repositories(self):
+        url = f"https://github.com/{OTHER}/tools/pull/12"
+        self.assert_asks(f"gh pr merge {url} --repo {ORG}/tools")
+
+    def test_asks_for_a_url_outside_the_organisation(self):
+        self.assert_asks(f"gh pr merge https://github.com/{OTHER}/tools/pull/12")
+
+    def test_asks_for_a_url_on_another_host(self):
+        self.assert_asks(f"gh pr merge https://example.com/{ORG}/tools/pull/12")
+
+    def test_asks_for_the_admin_flag(self):
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --admin")
+
+    def test_asks_for_the_auto_flag(self):
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --auto")
+
+    def test_asks_for_a_body_flag(self):
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --body 'text'")
+
+    def test_asks_for_a_second_selector(self):
+        self.assert_asks(f"gh pr merge 12 13 --repo {ORG}/tools")
+
+    def test_asks_for_a_malformed_match_head_commit(self):
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools --match-head-commit nothex")
+
+    def test_asks_for_a_merge_in_a_chain(self):
+        self.assert_asks(f"gh pr checks 12 && gh pr merge 12 --repo {ORG}/tools")
+
+    def test_asks_for_a_merge_followed_by_a_second_command(self):
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools; echo done")
+
+    def test_asks_for_a_command_that_shlex_cannot_split(self):
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools 'unterminated")
+
+    def test_asks_for_a_command_substitution_in_the_selector(self):
+        self.assert_asks(f"gh pr merge $(echo 12) --repo {ORG}/tools")
+
+    def test_asks_for_a_redirection(self):
+        self.assert_asks(f"gh pr merge 12 --repo {ORG}/tools > out.txt")
+
+    def test_asks_for_a_wrapped_gh(self):
+        self.assert_asks(f"sudo gh pr merge 12 --repo {ORG}/tools")
 
 
 if __name__ == "__main__":

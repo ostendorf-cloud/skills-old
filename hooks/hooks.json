@@ -88,9 +88,9 @@
       "script": "merge_scope.py",
       "event": "PreToolUse",
       "matcher": "Bash",
-      "timeout": 15,
+      "timeout": 30,
       "decision": "ask",
-      "description": "gh pr merge outside the listed organisations, in an infrastructure repository, for a release pull request, or where the repository or the labels cannot be resolved. The organisation list defaults to a constant in the hook and is replaced by AGENT_SKILLS_MERGE_ORGANISATIONS in the local overlay."
+      "description": "A command that mentions gh and merge outside quotes. Allows it only for one plain gh pr merge with allowlisted arguments in a listed organisation, no infrastructure repository and no release pull request. Asks for everything else, including an unresolvable repository or label list. No static allow or ask rule exists, so a hook failure ends in the normal prompt. The organisation list defaults to a constant in the hook and is replaced by AGENT_SKILLS_MERGE_ORGANISATIONS in the local overlay."
     },
     {
       "id": "scratchpad-path",

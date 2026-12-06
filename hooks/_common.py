@@ -1096,6 +1096,19 @@ def deny(event: str, reason: str) -> int:
     )
 
 
+def allow(event: str, reason: str) -> int:
+    """Emits a PreToolUse allow decision. Only a hook that verified the safe case calls it."""
+    return emit(
+        {
+            "hookSpecificOutput": {
+                "hookEventName": event,
+                "permissionDecision": "allow",
+                "permissionDecisionReason": reason,
+            }
+        }
+    )
+
+
 def ask(event: str, reason: str) -> int:
     """Emits a PreToolUse ask decision: the user confirms the tool call first."""
     return emit(
