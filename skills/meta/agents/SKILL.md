@@ -48,8 +48,8 @@ Delegate only where it pays, scope it tightly, and never leave an agent running.
   or `git rebase --signoff origin/<default>`, and `git rebase --abort` to drop a failed attempt.
   `git reset --hard` discards working tree changes only. The `worktree-rebase` hook allows the
   rebase and the reset only in a linked worktree under `.claude/worktrees` on a branch that is
-  not the default branch, and denies them on the default branch. The agent never pushes. The orchestrator pushes the
-  rebased branch with `--force-with-lease`.
+  not the default branch, and denies them on the default branch. The agent never pushes.
+  The orchestrator pushes the rebased branch with `--force-with-lease`.
 - Never ask an agent to do something that was denied in this session. Never route work through an
   agent to get around a permission decision.
 
