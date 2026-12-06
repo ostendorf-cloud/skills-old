@@ -599,6 +599,29 @@ class ValidateTestCase(unittest.TestCase):
         _, output = run(self.root)
         self.assertNotIn("unknown decision", output)
 
+    def test_accepts_allow_as_a_hook_decision(self) -> None:
+        write(self.root / "hooks" / "allow_hook.py", "# a hook\n")
+        write(self.root / "hooks" / "tests" / "test_allow_hook.py", "# a test\n")
+        write(
+            self.root / "hooks" / "hooks.json",
+            json.dumps(
+                {
+                    "version": 1,
+                    "hooks": [
+                        {
+                            "id": "allow-hook",
+                            "script": "allow_hook.py",
+                            "event": "PreToolUse",
+                            "matcher": "",
+                            "decision": "allow",
+                        }
+                    ],
+                }
+            ),
+        )
+        _, output = run(self.root)
+        self.assertNotIn("unknown decision", output)
+
     def test_detects_an_unknown_decision(self) -> None:
         write(self.root / "hooks" / "ask_hook.py", "# a hook\n")
         write(self.root / "hooks" / "tests" / "test_ask_hook.py", "# a test\n")
