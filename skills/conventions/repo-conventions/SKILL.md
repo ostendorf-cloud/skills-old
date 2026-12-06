@@ -23,9 +23,7 @@ The baseline every repository follows, independent of language.
   `## Deviations`, one line each with the reason. A `CLAUDE.md` holding `@AGENTS.md` sits next to
   it until every agent reads `AGENTS.md` on its own. Size limits and placement: `agents-md`.
 - `LICENSE`: Apache-2.0 for a new repository, with a license header in every source file.
-- `.editorconfig` and `.gitignore`, kept current by hand until a shared generator exists.
-  The `.gitignore` lists `.ledger/` and `.claude/worktrees/`. A tracked ledger is ignored by the
-  ledger hook.
+- `.editorconfig` and `.gitignore`, kept current by hand. The `.gitignore` lists `.ledger/`.
 - `mise.toml` pinning every tool. `.agent-skills.json` is optional, absent means defaults.
 - `Taskfile.yaml` over a Makefile. One task target per check, `lint:<tool>`, `test:<suite>`,
   `validate`, plus `fmt` and `build` where they apply. A `check` target may aggregate the small
