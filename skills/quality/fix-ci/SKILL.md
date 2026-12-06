@@ -75,6 +75,9 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
   `HOME="$TMPDIR/home" task --trusted-hosts github.com <target>`.
 - `--remote-cache-dir` does not help for a git include: task 3.54.0 still writes
   `task-git-repos` under the user cache directory.
+- A Go module missing from the cache fails with `x509: OSStatus -26276`. Never edit `go.mod` or
+  `go.sum` to match the cache. No session uses an offline `-modfile` until the owner decides.
+  A package that needs no uncached module still runs. CI proves the rest.
 - Run on macOS with task 3.54.0: `task --list` through the `HOME` route. No target was run
   through it. `HOME` also hides mise trust state, so a target through it fails with a mise
   trust error. Other platforms and `XDG_CACHE_HOME` are unverified.

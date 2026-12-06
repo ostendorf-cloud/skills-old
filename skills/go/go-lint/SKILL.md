@@ -70,6 +70,11 @@ data, err := os.ReadFile(cfg.CertPath)
 - `go vet ./...` and `go build ./...` must also pass.
 - Use the repository's pre-commit setup or CI workflow if one exists.
 
+### Sandbox
+
+- A missing module cache entry fails with an x509 error. Never edit `go.mod` or `go.sum` for it.
+- The traps and the reasons are in `fix-ci`, section Sandbox limits.
+
 ## Guardrails
 
 - `golangci-lint fmt` run, no formatting diff left.
