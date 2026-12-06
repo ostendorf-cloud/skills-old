@@ -782,10 +782,123 @@ def check_gh_edit_repo(root: Path) -> list[str]:
     return findings
 
 
+DOCUMENTED_TOOLS = ("git", "gh", "task", "mise")
+# A fence without a language is read as shell, as the gh edit check does.
+SHELL_FENCE_LANGUAGES = {"", "sh", "bash", "shell", "zsh", "console"}
+COMMAND_SEPARATORS = re.compile(r"&&|\|\||;|\|")
+PLACEHOLDER = re.compile(r"<[^<>\s]+>|\$")
+ALLOW_RULE = re.compile(r"^Bash\((?P<prefix>.*?)(?P<wildcard>:\*)?\)$")
+
+# Documented commands that no allow rule of settings/claude-ci.json covers. Each key is a
+# command prefix, each value the reason. An unattended run is refused these commands today.
+# Whether to add an allow rule or to change the documentation is the owner's decision.
+UNALLOWED_COMMAND_EXCEPTIONS: dict[str, str] = {
+    "git clone": "setup step for a person, an unattended run starts in a checkout",
+    "task setup": "setup step for a person, installs the pinned tools with mise",
+    "task install": "setup step for a person, writes into the user's Claude directory",
+    "task --list": "no allow rule, read only listing of the targets",
+    "task lint:ruff": "rule 'task lint:*' may not match a target joined by a colon, unverified",
+    "task lint:renovate": "rule 'task lint:*' may not match a target joined by a colon, unverified",
+    "task test:hooks": "rule 'task test:*' may not match a target joined by a colon, unverified",
+}
+
+
+def command_lines(block: str) -> list[str]:
+    """The commands of a shell block: continuation lines joined, comments and blanks dropped,
+    and each part of a chain with && || ; or | on its own."""
+    joined = re.sub(r"\\\n\s*", " ", block)
+    commands: list[str] = []
+    for line in joined.splitlines():
+        line = line.strip()
+        if line.startswith("$ "):
+            line = line[2:]
+        line = re.sub(r"\s+#\s.*$", "", line)
+        if not line or line.startswith("#"):
+            continue
+        commands.extend(part.strip() for part in COMMAND_SEPARATORS.split(line))
+    return [command for command in commands if command.split(" ")[0] in DOCUMENTED_TOOLS]
+
+
+def is_unresolvable(command: str) -> bool:
+    """A command whose tool or subcommand word is a placeholder or a variable cannot be
+    matched against an allow rule. Placeholders in later words are matched as written."""
+    words = command.split()
+    return len(words) > 1 and bool(PLACEHOLDER.search(words[1]))
+
+
+def allow_prefixes(settings: dict) -> list[tuple[str, bool]]:
+    """The Bash allow rules as (prefix, takes_arguments) pairs."""
+    permissions = settings.get("permissions", {})
+    allow = permissions.get("allow", []) if isinstance(permissions, dict) else []
+    rules: list[tuple[str, bool]] = []
+    for entry in allow if isinstance(allow, list) else []:
+        match = ALLOW_RULE.match(entry) if isinstance(entry, str) else None
+        if match:
+            rules.append((match.group("prefix"), bool(match.group("wildcard"))))
+    return rules
+
+
+def is_allowed(command: str, rules: list[tuple[str, bool]]) -> bool:
+    for prefix, takes_arguments in rules:
+        if command == prefix or (takes_arguments and command.startswith(prefix + " ")):
+            return True
+    return False
+
+
+def has_exception(command: str) -> bool:
+    return any(
+        command == prefix or command.startswith(prefix + " ")
+        for prefix in UNALLOWED_COMMAND_EXCEPTIONS
+    )
+
+
+def check_documented_commands(root: Path) -> list[str]:
+    """Every documented git, gh, task or mise command in a fenced shell block of a skill or a
+    README must match an allow rule of settings/claude-ci.json or sit in
+    UNALLOWED_COMMAND_EXCEPTIONS, so an unattended run is not refused a documented command.
+
+    Commands built from placeholders in the tool or subcommand word are skipped. Deny rules
+    are not consulted.
+    """
+    settings_path = root / "settings" / "claude-ci.json"
+    if not settings_path.is_file():
+        return []
+    try:
+        settings = json.loads(settings_path.read_text())
+    except json.JSONDecodeError:
+        return []  # check_settings reports the invalid file
+    rules = allow_prefixes(settings if isinstance(settings, dict) else {})
+    files = [path / "SKILL.md" for path in iter_skill_dirs(root)]
+    files.extend([root / "skills" / "README.md", root / "README.md"])
+    findings: list[str] = []
+    for path in files:
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root)
+        text = path.read_text()
+        lines = text.splitlines()
+        for start, block in fenced_blocks(text):
+            info = FENCE.sub("", lines[start - 1], count=1).strip().split(" ")[0].lower()
+            if info not in SHELL_FENCE_LANGUAGES:
+                continue
+            for command in command_lines(block):
+                if is_unresolvable(command) or is_allowed(command, rules):
+                    continue
+                if has_exception(command):
+                    continue
+                findings.append(
+                    f"{rel}:{start}: documented command `{command}` has no allow rule in "
+                    "settings/claude-ci.json, add one or list it in "
+                    "UNALLOWED_COMMAND_EXCEPTIONS"
+                )
+    return findings
+
+
 CHECKS = (
     check_skills,
     check_skill_references,
     check_gh_edit_repo,
+    check_documented_commands,
     check_agents,
     check_characters,
     check_forbidden_words,
