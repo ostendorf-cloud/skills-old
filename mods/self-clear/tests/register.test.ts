@@ -94,15 +94,15 @@ test('falls back to compact when clear fails', async ($, on) => {
 test('stops rotating at the cap', async ($, on) => {
   const { w, clock } = world(on)
   await $.session.start(SESSION)
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 20; i++) {
     await request($, URL)
     await endTurn($, clock)
   }
-  expect(w.calls.filter(c => c === 'command:clear')).toHaveLength(5)
-  const sixth = await request($, URL)
-  expect(sixth.deny).toContain('cap')
+  expect(w.calls.filter(c => c === 'command:clear')).toHaveLength(20)
+  const beyond = await request($, URL)
+  expect(beyond.deny).toContain('cap')
   await endTurn($, clock)
-  expect(w.calls.filter(c => c === 'command:clear')).toHaveLength(5)
+  expect(w.calls.filter(c => c === 'command:clear')).toHaveLength(20)
 })
 
 test('asks for a wrap up once per level', async ($, on) => {

@@ -141,9 +141,9 @@ at a work package boundary, without a `/clear` typed by hand.
   fallback, and submits a prompt that points to the handoff comment, not to the conversation.
 - Silent when `CI` is set, in a subagent and on a version below the minimum. Any error disables
   the mod for the session and shows one toast.
-- At most five rotations per session.
+- At most twenty rotations per session.
 - Settings in `/config` under the plugin `self-clear`: `nudgePercent` 60, `wrapUpPercent` 70,
-  `forcePercent` 80, `maxRotations` 5. Thresholds that are not strictly rising up to 100 fall back
+  `forcePercent` 80, `maxRotations` 20. Thresholds that are not strictly rising up to 100 fall back
   to the defaults. They are percent of the context window and independent of `context-size`.
 - Tests: `task test:mods` runs the logic tests on the pinned node, `task test:mods-engine`
   validates the mod and runs its engine tests with the installed `claude`.

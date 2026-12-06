@@ -10,7 +10,7 @@ export type Config = {
   maxRotations: number
 }
 
-export const DEFAULTS: Config = { nudge: 60, wrapUp: 70, force: 80, maxRotations: 5 }
+export const DEFAULTS: Config = { nudge: 60, wrapUp: 70, force: 80, maxRotations: 20 }
 
 // 0 none, 1 nudge, 2 wrap up, 3 force.
 export type Level = 0 | 1 | 2 | 3
