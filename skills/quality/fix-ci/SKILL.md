@@ -65,7 +65,7 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
 ## Sandbox limits
 
 - `task check` cannot finish in a sandboxed session when a check needs a network host the
-  sandbox does not allow, or a store the sandbox cannot write.
+  sandbox does not allow, or a frontend (the pnpm store lock is not writable).
 - That reproduces on an unmodified checkout. It is an environment limit, never evidence about a
   change, and never worth investigating per repository.
 - `mise x` and `mise exec` provision every pinned tool before running anything, so one tool
