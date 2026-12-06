@@ -238,7 +238,15 @@
       "go mod tidy",
       "go mod tidy *",
       "go get",
-      "go get *"
+      "go get *",
+      "helm dependency update",
+      "helm dependency update *",
+      "helm dependency build",
+      "helm dependency build *",
+      "helm pull *",
+      "setup-envtest list",
+      "setup-envtest list *",
+      "setup-envtest use *"
     ],
     "filesystem": {
       "allowRead": [
