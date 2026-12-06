@@ -124,6 +124,7 @@ tasks:
     desc: Install this checkout for Claude Code on this machine
     cmds:
       - python3 scripts/install.py install
+      - if command -v herdr >/dev/null 2>&1; then herdr integration install claude; fi
 
   uninstall:
     desc: Remove the installed files and restore the backups

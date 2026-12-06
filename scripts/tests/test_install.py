@@ -495,6 +495,31 @@ class InstallTestCase(unittest.TestCase):
             settings["hooks"]["Notification"][0]["hooks"][0]["command"], "/usr/local/bin/foo"
         )
 
+    def test_install_and_uninstall_keep_the_herdr_integration(self) -> None:
+        settings_path = self.home / ".claude" / "settings.json"
+        herdr_script = self.home / ".claude" / "hooks" / "herdr-agent-state.sh"
+        herdr_block = {
+            "matcher": "^(startup|resume|clear|compact|fork)$",
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": f"bash '{herdr_script}' session",
+                    "timeout": 10,
+                }
+            ],
+        }
+        write(herdr_script, "#!/bin/sh\n# installed by herdr\n")
+        write(settings_path, json.dumps({"hooks": {"SessionStart": [herdr_block]}}))
+        self._install()
+        self._install()
+        settings = json.loads(settings_path.read_text())
+        self.assertEqual(settings["hooks"]["SessionStart"].count(herdr_block), 1)
+        self.assertEqual(herdr_script.read_text(), "#!/bin/sh\n# installed by herdr\n")
+        run(["uninstall", "--home", str(self.home), "--source", str(self.source)])
+        settings = json.loads(settings_path.read_text())
+        self.assertEqual(settings["hooks"]["SessionStart"], [herdr_block])
+        self.assertTrue(herdr_script.is_file())
+
     def test_install_replaces_hook_blocks_from_old_source_path(self) -> None:
         settings_path = self.home / ".claude" / "settings.json"
         old_command = 'python3 "/Users/old/ai-setup/hooks/old_hook.py"'
