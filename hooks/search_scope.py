@@ -13,8 +13,9 @@ through _common.gh_dispatch, so a flag in front of `search` or `issues` does not
 the call. Both `--owner org` and `--owner=org` count. Tokens after a lone `--` are
 search text and are not read as flags.
 
-Not read: `gh` inside `bash -c '...'` or behind `xargs`. A search the user types with the
-`!` prefix does not pass through this hook.
+Not read: `gh` inside `bash -c '...'` or behind `xargs`. A search qualifier inside the
+query text and a `--` given as the value of another flag also pass. A search the user types
+with the `!` prefix does not pass through this hook.
 """
 
 import os

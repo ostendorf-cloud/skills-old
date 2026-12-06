@@ -23,7 +23,7 @@ These rules apply to the session that talks to the user, the orchestrator. A sub
 
 ## Status table
 
-- While any agent or background command runs, every answer carries one table of who works where: repository, issue, pull request, who (orchestrator, agent role or CI), status, next step.
+- While any agent or background command runs, every answer carries one table of who works where: issue, pull request, who (orchestrator, agent role or CI), status, next step.
 - Refresh it on every status change, not only on request. A row leaves only when its item is merged, closed or decided by the owner.
 - Before every status table, at the start of a work package and after compaction, read the inventory of the session repository only. Two calls, no loop, because `gh` in a loop fails in the sandbox:
   `gh search issues --repo <owner>/<name> --state open --archived=false --limit 300 --json number,title,labels`
@@ -81,6 +81,7 @@ These rules apply to the session that talks to the user, the orchestrator. A sub
 - A merged, closed or done item leaves the ledger in the same turn. A decision stays only while it still binds future work.
 - The issue and `gh` state win over the ledger. On a conflict, fix the ledger and go on with the issue.
 - Check a package against its issue before acting on the ledger. A stale ledger misleads.
+- The issue stays the source for the state of one package, see `handoff`. The ledger holds the order and the links.
 
 ## Changing the baseline
 

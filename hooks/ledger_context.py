@@ -87,7 +87,7 @@ WARN_FUTURE = (
 )
 WARN_SIZE = (
     "the ledger has {size} characters, over the limit of {limit}. The end is cut. "
-    "Shorten it: merge no action items into one line per repository, "
+    "Shorten it: merge no action items into one line per item group, "
     "drop merged and closed items, shorten finished rows."
 )
 
