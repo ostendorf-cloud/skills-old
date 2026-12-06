@@ -172,7 +172,7 @@
       "matcher": "",
       "timeout": 10,
       "decision": "block",
-      "description": "Blocks the end of a turn whose last message has a bold owner step, in a table row or at the start of a line, when the turn made no question tool call. Silent for unattended runs (CI=true), subagents and a second stop."
+      "description": "Blocks the end of a turn whose last message carries the bold marker `**For you now:**`, when the turn made no question tool call. Silent for unattended runs (CI=true), subagents and a second stop."
     },
     {
       "id": "skill-reminder",
