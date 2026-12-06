@@ -38,7 +38,7 @@
     {
       "title": "Web",
       "description": "Websites, legal pages and the shared web library.",
-      "skills": ["website-conventions", "preview-screenshots"]
+      "skills": ["website-conventions", "preview-screenshots", "playwright"]
     },
     {
       "title": "Infrastructure",

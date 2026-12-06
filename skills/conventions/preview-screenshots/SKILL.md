@@ -103,5 +103,6 @@ One way to build interface previews, so every website shows them the same honest
 
 ## References
 
+- `playwright` for the setup of the browser automation library, when the repository uses it.
 - `website-conventions` for the shared web library and the page rules.
 - `repo-conventions` for the Taskfile and the verify command.
