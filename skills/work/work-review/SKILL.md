@@ -72,8 +72,7 @@ Judge one pushed pull request as a different agent than the one that built it.
     `ready` when agent work is left, else `needs human`, and comment what is left.
 13. Approve, not independent: as step 15, `needs human`. The report names approve as the judgment.
 14. Verdict changes requested or blocked: move each label to `changes requested` or `blocked`,
-    never undo `ready`, and end the verdict with a line that names the `implement` skill as the
-    next step. The rework round starts there and reads this verdict.
+    never undo `ready`, and end the verdict with a line naming the `implement` skill as next step.
 15. Verdict needs human, or config `work.reviewRounds` is set and the round count reaches it:
     move each label to `needs human`. The round count is this skill's own verdict comments and
     formal reviews on the pull request, the one just posted included. Unset means no limit.
@@ -91,7 +90,8 @@ Judge one pushed pull request as a different agent than the one that built it.
   that executes command shapes or real git behaviour follows the baseline probe rule.
 - A claim settled only by reading is named unverified in the verdict, with what it rests on,
   whether or not running it was attempted. `kubeconform` not run here is one: read its CI job.
-- A re-review continues the first reviewer, finding list only, see `agents`. The brief names
+- A re-review continues the first reviewer, see `agents`. It judges the finding list, then reads
+  the new commits for what they introduce, no full review of unchanged parts. The brief names
   the old and the new head sha and the worktree path. The reviewer stops unless the new sha is
   the pull request's `headRefOid`. It clones that path into an empty temporary directory
   outside every repository, reads there only if `git rev-parse HEAD` is that sha, and takes the
