@@ -96,6 +96,10 @@ class MergeScopeTest(unittest.TestCase):
         self.assert_asks('"g${x}h" pr merge 12')
         self.assert_asks("g'h' pr merge 12")
 
+    def test_asks_for_a_quoted_script_after_a_shell_wrapper(self):
+        self.assert_asks("sh -c '${tool}gh'")
+        self.assert_asks("eval '${tool}gh'")
+
     def test_asks_for_a_merge_outside_the_organisation(self):
         out = self.run_merge(f"gh pr merge 12 --repo {OTHER}/tools --merge")
         self.assertEqual(decision(out), "ask")

@@ -247,14 +247,21 @@ def _is_inert_quoted(word: str) -> bool:
     return word[0] == "'" or not any(char in inner for char in "$`")
 
 
+def _has_wrapper(words: list[str]) -> bool:
+    """Whether one of the words is a shell wrapper that runs its argument as a script."""
+    return any(_strip_quotes(word).rsplit("/", 1)[-1] in WRAPPERS for word in words)
+
+
 def _part_mentions_merge(part: str) -> bool:
     """Whether the command words of one part may run `gh ... merge`.
 
     Looks at the first three shell words only, so a commit message, a title or a search
     pattern further right never counts. A word that is not a plain literal but may expand
-    to gh asks, and so does a gh whose next two words are not plain literals.
+    to gh asks, and so does a gh whose next two words are not plain literals. A quoted word
+    stays inert only when no shell wrapper stands among those words.
     """
     words = _common.shell_words(part)
+    wrapped = _has_wrapper(words[:3])
     for index, word in enumerate(words[:3]):
         plain = bool(PLAIN_WORD.match(word))
         stripped = _strip_quotes(word)
@@ -271,7 +278,7 @@ def _part_mentions_merge(part: str) -> bool:
             not plain
             and expansion
             and not any(char.isspace() for char in word)
-            and not _is_inert_quoted(word)
+            and (wrapped or not _is_inert_quoted(word))
         ):
             lowered = stripped.lower()
             if ("g" in lowered and "h" in lowered) or any(_is_merge_word(w) for w in rest):
@@ -366,9 +373,7 @@ def mentions_merge(command: str) -> bool:
     parts = _common.command_parts(command)
     for part in parts:
         words = _common.shell_words(part)[:3]
-        if any(_strip_quotes(word).rsplit("/", 1)[-1] in WRAPPERS for word in words) and (
-            MENTIONS_MERGE.search(_strip_quotes(command))
-        ):
+        if _has_wrapper(words) and MENTIONS_MERGE.search(_strip_quotes(command)):
             return True
     return any(_part_mentions_merge(part) for part in parts)
 
