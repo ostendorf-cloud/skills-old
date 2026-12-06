@@ -52,6 +52,17 @@ How versions, changelogs and dependency updates get produced.
   one survive, nothing is lost the way a full regeneration would lose hand edits.
 - The moving major tag (`major-tag: true` per component) is for an actions or workflow
   repository other repositories pin a floating major version against. Skip it otherwise.
+- Moving from a root component to one component per part keeps the old tags, releases,
+  published artifacts and the root `CHANGELOG.md`. Never delete, move or republish them.
+- The new component sets `initial-version` above the highest version already published, so it
+  never reuses one.
+- A component without a tag under its prefix has no release boundary. Its first release pull
+  request repeats earlier changelog entries. Say so in a release note.
+- A release note goes into the `release-me-notes` block of the release pull request body.
+  Unverified: a notes comment command may not write that block. Check the body after the
+  command and write the block by hand when it is missing.
+- A publish workflow reads the part from the tag `<name>/v<version>`, matched in full, and
+  fails on any other shape.
 
 ### release-please (legacy)
 
