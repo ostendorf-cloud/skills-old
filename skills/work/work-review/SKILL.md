@@ -21,12 +21,12 @@ Judge one pushed pull request as a different agent than the one that built it.
 
 - Independent: the review runs in a `reviewer` or `reviewer-boundary` agent that never saw the
   implementation, from a brief naming only repository, issue and pull request.
-- Not independent: the session that wrote or supervised the code judges it inline. Never
-  `done` through it, see step 13.
+- Not independent: a session that wrote or supervised the code. Never `done` through it, step 13.
 - Boundary paths, from `gh pr diff <number> --name-only`, pick `reviewer-boundary`: `hooks/`,
   `rules/`, `agents/`, `settings/`, CI workflows and actions, release configuration, secret,
   token or authentication code, network exposure, or more than 800 changed lines outside lock
   and generated files. A `reviewer` that finds a match posts no verdict and reports `boundary`.
+- Token code handles a credential value. A refusal audit hook is a `hooks/` path, token code only then.
 
 ## Steps
 
@@ -47,10 +47,9 @@ Judge one pushed pull request as a different agent than the one that built it.
    need a human. Formatting, naming taste and wording belong to the linters and are no finding.
    Check `Closes #N` in the body and commit messages against the acceptance criteria, open owner
    decisions and named follow-ups, a reopened issue included. A mismatch is a `Should` finding.
-7. Decide the verdict: `approve`, `changes requested`, `needs human` or `blocked`; nits alone
-   are `approve`, named in the verdict for the orchestrator to fix in the same pull request or
-   drop. A sound change that conflicts with the issue's Out of scope is `needs human`, unless
-   owner evidence on the issue accepts it, see Guardrails.
+7. Decide the verdict: `approve`, `changes requested`, `needs human` or `blocked`. Nits alone are
+   `approve`, named in the verdict for the orchestrator to fix in the same pull request or drop.
+   A sound change conflicting with Out of scope is `needs human`, unless owner evidence accepts it.
 8. For every open thread from step 3, decide whether its finding is fixed. Resolve the fixed
    ones, one GraphQL `resolveReviewThread` mutation each, before the new verdict. A finding that
    still stands keeps its thread open and is restated in this round's verdict, not a second one.
@@ -61,18 +60,16 @@ Judge one pushed pull request as a different agent than the one that built it.
    `comments` one per finding `{path, line, side: "RIGHT", body: "<Blocker|Should|Nit>: <problem
    and fix>"}`. This is the verdict.
 10. Config `review.token` unset, or the author is this review's own identity: GitHub refuses the
-    review call. The comment path is the normal route for a single account, not a failure. Post
-    with `gh pr comment`: first line `Verdict: <verdict>`, then findings grouped `Blocker`,
-    `Should`, `Nit`, each with file, line and a concrete fix. Name the route in the report.
-    No linked issue: this route only, no label move, no `gh pr ready`. The session decides.
-11. A finding's line outside every diff hunk: anchor the inline comment at the nearest changed
-    line in that file and name the real location in its body. No changed line there: put the
-    finding in the top level review or comment body.
-12. Verdict approve, independent per Independence: mark the pull request ready (`gh pr ready`).
-    It closes its issue by default: move the label to `done`. Whoever moves the label also runs
-    `gh pr ready`. A brief that keeps the routing with the orchestrator means the reviewer runs
-    neither, and the report names that. A body saying `Part of #N` leaves the issue open: label
-    `ready` when agent work is left, else `needs human`, and comment what is left.
+    review call. The comment route is normal for a single account. Post with `gh pr comment`:
+    first line `Verdict: <verdict>`, then findings grouped `Blocker`, `Should`, `Nit`, each with
+    file, line and a concrete fix. Name the route in the report. No linked issue: this route only,
+    no label move, no `gh pr ready`. The session decides.
+11. A finding's line outside every diff hunk: anchor the comment at the nearest changed line in
+    that file and name the real location in its body. None there: use the top level body.
+12. Verdict approve, independent: the pull request closes its issue by default. Whoever moves
+    the label to `done` also runs `gh pr ready`. A brief keeping the routing with the orchestrator
+    means the reviewer runs neither, and the report says so. `Part of #N` in the body leaves the
+    issue open: label `ready` when agent work is left, else `needs human`, and comment what is left.
 13. Approve, not independent: as step 15, `needs human`. The report names approve as the judgment.
 14. Verdict changes requested or blocked: move the label to `changes requested` or `blocked`,
     never undo `ready`, and end the verdict with a line that names the `implement` skill as the
@@ -89,16 +86,16 @@ Judge one pushed pull request as a different agent than the one that built it.
 - Review only: no edit to the code under review, no commit of its own, no merge.
 - A reviewer may write a throwaway probe to settle a claim it cannot settle by reading, or clone
   a head to read it. Each is a file of its own, never the code under review, never committed,
-  staged or pushed, and deleted in the same task, the worktree left as found. A probe that
-  starts no process, itself or through the code it calls, may be a temporary test file there.
-  One that executes command shapes or real git behaviour follows the baseline probe rule.
+  staged or pushed, deleted in the same task, the worktree left as found. A probe that starts
+  no process, itself or through the code it calls, may be a temporary test file there. One
+  that executes command shapes or real git behaviour follows the baseline probe rule.
 - A claim settled only by reading is named unverified in the verdict, with what it rests on,
   whether or not running it was attempted. `kubeconform` not run here is one: read its CI job.
 - A re-review continues the first reviewer, finding list only, see `agents`. The brief names
   the old and the new head sha and the worktree path. The reviewer stops unless the new sha is
   the pull request's `headRefOid`. It clones that path into an empty temporary directory
-  outside every repository and reads there only if `git rev-parse HEAD` is that sha. The diff
-  comes from `gh pr diff`: a clone's `origin/main` may be stale.
+  outside every repository, reads there only if `git rev-parse HEAD` is that sha, and takes the
+  diff from `gh pr diff`: a clone's `origin/main` may be stale.
 - A rewritten history is compared by content. The dispatcher runs `git cat-file -e <old>` in the
   worktree path and puts the result in the brief: a fresh clone lacks an unreachable old sha.
   Present: `git range-diff <base>..<old> <base>..<new>` in that worktree. Else `gh api
