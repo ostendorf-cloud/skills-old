@@ -68,7 +68,8 @@ INFRASTRUCTURE_NAME = re.compile(r"(^|-)(infra|infrastructure)(-|$)")
 RELEASE_LABEL = re.compile(r"^(auto)?release:")
 MENTIONS_MERGE = re.compile(r"\bgh\b.*\bmerge\b|\bmerge\b.*\bgh\b")
 PLAIN_WORD = re.compile(r"^[A-Za-z0-9_./:=@%+,-]+$")
-EXPANSION_CHARS = "$`{}\\()*?[]"
+SEARCH_TOOLS = {"grep", "egrep", "fgrep", "rg", "ag"}
+EXPANSION_CHARS ="$`{}\\()*?[]"
 WRAPPERS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "xargs", "ssh"}
 WRAPPERS |= {"python", "python3", "perl", "ruby", "node"}
 SELECTOR_NUMBER = re.compile(r"^\d+$")
@@ -247,6 +248,16 @@ def _is_inert_quoted(word: str) -> bool:
     return word[0] == "'" or not any(char in inner for char in "$`")
 
 
+def _is_search_command(words: list[str]) -> bool:
+    """Whether the part runs a search tool, so a quoted word after it is only a pattern."""
+    if not words or not PLAIN_WORD.match(words[0]):
+        return False
+    name = words[0].rsplit("/", 1)[-1]
+    if name in SEARCH_TOOLS:
+        return True
+    return name == "git" and len(words) > 1 and words[1] == "grep"
+
+
 def _has_wrapper(words: list[str]) -> bool:
     """Whether one of the words is a shell wrapper that runs its argument as a script."""
     return any(_strip_quotes(word).rsplit("/", 1)[-1] in WRAPPERS for word in words)
@@ -258,10 +269,10 @@ def _part_mentions_merge(part: str) -> bool:
     Looks at the first three shell words only, so a commit message, a title or a search
     pattern further right never counts. A word that is not a plain literal but may expand
     to gh asks, and so does a gh whose next two words are not plain literals. A quoted word
-    stays inert only when no shell wrapper stands among those words.
+    stays inert only when the first word of the part is a search tool.
     """
     words = _common.shell_words(part)
-    wrapped = _has_wrapper(words[:3])
+    searching = _is_search_command(words)
     for index, word in enumerate(words[:3]):
         plain = bool(PLAIN_WORD.match(word))
         stripped = _strip_quotes(word)
@@ -278,7 +289,7 @@ def _part_mentions_merge(part: str) -> bool:
             not plain
             and expansion
             and not any(char.isspace() for char in word)
-            and (wrapped or not _is_inert_quoted(word))
+            and not (searching and index > 0 and _is_inert_quoted(word))
         ):
             lowered = stripped.lower()
             if ("g" in lowered and "h" in lowered) or any(_is_merge_word(w) for w in rest):

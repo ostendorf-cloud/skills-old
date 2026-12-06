@@ -100,6 +100,17 @@ class MergeScopeTest(unittest.TestCase):
         self.assert_asks("sh -c '${tool}gh'")
         self.assert_asks("eval '${tool}gh'")
 
+    def test_stays_silent_for_a_git_grep_pattern_with_g_and_h(self):
+        self.assertIsNone(decision(self.run_merge("git grep 'pattern with g and h'")))
+        self.assertIsNone(decision(self.run_merge("git grep -n 'hLogin|hPassword' -- '*.go'")))
+
+    def test_stays_silent_for_an_rg_pattern_with_g_and_h(self):
+        self.assertIsNone(decision(self.run_merge("rg -n 'gh|hg' src")))
+
+    def test_asks_for_a_quoted_script_after_an_interpreter_outside_the_wrappers(self):
+        self.assert_asks("awk 'BEGIN{system(g\"h\")}'")
+        self.assert_asks("awk -f '${script}gh'")
+
     def test_asks_for_a_merge_outside_the_organisation(self):
         out = self.run_merge(f"gh pr merge 12 --repo {OTHER}/tools --merge")
         self.assertEqual(decision(out), "ask")
