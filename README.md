@@ -8,7 +8,7 @@ Rules, skills, hooks and settings for coding agents. Claude Code first, every ag
 - One always-on rule set, short enough to load on every request.
 - Skills for commits, pull requests, reviews, issues, releases, OpenTofu, Kubernetes and more.
   Loaded when needed.
-- Hooks that deny what must never happen and remind of what is easy to forget. They do not ask.
+- Hooks that deny what must never happen and remind of what is easy to forget. One hook asks: `merge-scope`.
   Among them: a commit, pull request or issue carrying an attribution line, a generated-by
   marker or a link to Claude or Anthropic gets denied before it is written.
 - A settings profile that lets an agent work unattended: auto mode, sandbox, masked credentials,
@@ -107,6 +107,7 @@ npx skills add ostendorf-cloud/skills -g
 | `iac-first` | deny | Repository, organisation, label, ruleset or secret changes through `gh` or the API, a pull request write through the API or a GraphQL mutation, `gh release` where the release tool (release-me or release-please) is configured, and `gh repo` rename, set-default, alias or extension. |
 | `gh-alone` | deny | On macOS, a Bash command that runs `gh` and is not exactly one `gh` call: behind `cd`, in a chain, with a pipe, in a loop, in a command substitution, behind the `env` command or with a redirection other than `2>&1`. A leading `NAME=value` assignment is allowed. The sandbox fails such a call. |
 | `scratchpad-path` | deny | A scratchpad path with a dash instead of a slash before the session id, in a Bash command or a file path. The denial shows the corrected path. |
+| `merge-scope` | ask | `gh pr merge` outside the listed organisations, in an infrastructure repository, for a release pull request, or where the repository or the labels cannot be resolved. The list defaults to a constant in the hook. `AGENT_SKILLS_MERGE_ORGANISATIONS` and `AGENT_SKILLS_MERGE_ASK_REPOSITORIES` in the local overlay `env` replace it. |
 | `label-move` | context | `gh issue edit` or `gh pr edit` that adds an `ai:` label without removing another: reminds that exactly one `ai:` state label must remain. |
 | `session-lock` | context | Records the session for the checkout and warns when another live session already works in it. |
 | `session-unlock` | context | Removes the session record at session end. |

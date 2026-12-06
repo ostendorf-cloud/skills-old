@@ -84,6 +84,15 @@
       "description": "On macOS, a Bash command that runs gh and is not exactly one gh call: behind cd, in a chain, with a pipe, in a loop, in a command substitution, behind the env command or with a redirection other than 2>&1. A leading NAME=value assignment is allowed. The sandbox fails such a call."
     },
     {
+      "id": "merge-scope",
+      "script": "merge_scope.py",
+      "event": "PreToolUse",
+      "matcher": "Bash",
+      "timeout": 15,
+      "decision": "ask",
+      "description": "gh pr merge outside the listed organisations, in an infrastructure repository, for a release pull request, or where the repository or the labels cannot be resolved. The organisation list defaults to a constant in the hook and is replaced by AGENT_SKILLS_MERGE_ORGANISATIONS in the local overlay."
+    },
+    {
       "id": "scratchpad-path",
       "script": "scratchpad_path.py",
       "event": "PreToolUse",
