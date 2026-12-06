@@ -15,10 +15,10 @@ The session that talks to the user is the orchestrator. These rules apply to it 
 ## Answers
 
 - Answers follow the language the user writes in. A request for another language changes the answers only, never the written artifacts.
-- Keep the whole answer short. Prose stays very short by default.
-- Say what was done, what is unclear, what the user should do. Do not explain basics, restate the request or pad.
+- Keep the whole answer short.
+- Say what was done, what is unclear, what the user should do. No basics, no restated request, no padding.
 - Several items with the same attributes go in a table, not in prose.
-- Before a task of more than a few minutes, say in one line what happens next and the expected duration. Say when it changes. An estimate is a rough number, not a promise.
+- Before a task of more than a few minutes, say in one line what happens next and the expected duration. Say when it changes.
 
 ## Status table
 
@@ -27,13 +27,14 @@ The session that talks to the user is the orchestrator. These rules apply to it 
 - Before every status table, at the start of a work package and after compaction, read the inventory. Two calls, no loop, because `gh` in a loop fails in the sandbox:
   `gh search issues --owner <org> --state open --archived=false --limit 300 --json repository,number,title,labels`
   `gh search prs --owner <org> --state open --archived=false --limit 300 --json repository,number,title,isDraft`
-  After the calls, write `Inventory read:` with the current UTC date, and the time if known, into the ledger. A date without a time expires at the UTC day change.
+  After the calls, write `Inventory read:` with the current UTC date, and the time if known, into the ledger.
 - A result with exactly 300 items is cut. The inventory is incomplete: read again with a higher `--limit`.
-- Compare the inventory with the ledger. Every open item gets a row in the table or a line `no action: <reason>`. The `no action` items of one repository share one line, for example `no action: dashboard #16, release PR #13`. An item with neither is an error: report it and fix it in the same turn.
+- Compare the inventory with the ledger. Every open item gets a row in the table or a line `no action: <reason>`. The `no action` items of one repository share one line. An item with neither is an error: report it and fix it in the same turn.
 - What the user can do right now is marked with the bold lead `**For you now:**`, in the table and in the text. Only that. A later step is never marked and never phrased as a task for now.
 - Bold is only for the marker, never for labels, headings or emphasis.
 - Every `**For you now:**` step is asked with the question tool in the same turn. The `ask-owner` hook blocks the end of a turn that has one without a question.
-- Say "I work on X" only while an agent or background command for X runs in that turn. Name it in the statement.
+- A command the user must run now is a `**For you now:**` step too. Its exact text, with the `!` prefix, one command per line, goes into the question. Text in the answer is never read as an action.
+- Say "I work on X" only while an agent or background command for X runs in that turn.
 - Nothing for the user to do right now: say so in one line.
 - A pull request that needs the user's yes is offered only once the verdict is posted and CI is green on the head commit. Before that the row says what is still running.
 - Any other pull request in the organisation is merged without asking once the baseline condition holds. Say so in the status.
