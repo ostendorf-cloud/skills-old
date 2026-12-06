@@ -85,6 +85,12 @@ PHRASES = {
         "Zugangsdaten",
         "geleakter Token",
     ),
+    "preview-screenshots": (
+        "build the interface previews",
+        "generate preview screenshots",
+        "update the app previews",
+        "Vorschaubilder erstellen",
+    ),
     "website-conventions": (
         "new website",
         "build a website",
@@ -563,6 +569,31 @@ class SkillReminderTest(unittest.TestCase):
         ]
         for prompt in cases:
             self.assertNotIn("website-conventions", skill_reminder.matches(prompt), prompt)
+
+    def test_matches_preview_screenshot_tasks(self):
+        cases = [
+            "build the app previews for the landing page",
+            "update the UI previews",
+            "generate preview screenshots",
+            "regenerate the app previews",
+            "Vorschaubilder erstellen",
+        ]
+        for prompt in cases:
+            self.assertIn("preview-screenshots", skill_reminder.matches(prompt), prompt)
+
+    def test_stays_quiet_on_preview_talk_that_is_no_task(self):
+        cases = [
+            "preview the markdown file",
+            "the preview is slow",
+            "check the deploy preview url",
+            "check the preview deployment",
+            "create a preview environment for this PR",
+            "update the preview url in the readme",
+            "review the preview build",
+            "build a preview of the docs",
+        ]
+        for prompt in cases:
+            self.assertNotIn("preview-screenshots", skill_reminder.matches(prompt), prompt)
 
     def test_stays_quiet_on_a_brief_that_is_no_agent_brief(self):
         cases = [
