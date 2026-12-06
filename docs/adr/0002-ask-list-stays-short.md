@@ -10,8 +10,10 @@ Date: 2026-10-20
 
 ## Decision
 
-- `ask` holds only what a human must confirm: `gh pr merge`, `gh release`, `tofu apply`,
+- `ask` holds only what a human must confirm: `gh release`, `tofu apply`,
   `tofu state`, `kubectl delete`, `helm uninstall`, Talos upgrades, `brew`.
+- `gh pr merge` left the list in 2026-12: the `merge-scope` hook asks for a merge outside the
+  organisation, in an infrastructure repository and for a release pull request.
 - Everything irreversible or secret revealing is `deny`. Everything else goes to the auto mode
   classifier.
 - Hooks inspect the full command text where a prefix rule cannot, for example `gh api` with a
