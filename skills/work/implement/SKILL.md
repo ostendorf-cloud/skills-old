@@ -50,8 +50,8 @@ Take one issue from label to a pushed, reviewable pull request.
 11. Open a draft pull request via the `pr` skill, body includes `Closes #<number>`, or
     `Part of #<number>` under that skill's `Closes` rule. Re-working an existing pull request:
     update it instead of opening a second one.
-12. Move the label to `review requested`. Wait for CI on the head commit here, with
-    `gh pr checks <number> --watch` as one background call, before a review is spawned. Check
+12. Move the label to `review requested`. Read CI on the head commit here, as
+    `fix-ci` step 1 describes, and spawn no review while a check is pending. Check
     the boundary path list in `work-review` and spawn `reviewer` or `reviewer-boundary`.
 13. Comment a short summary on the issue via the `tldr` skill template.
 14. Interactive session: ask when something is genuinely unclear before step 5.
