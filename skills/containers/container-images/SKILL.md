@@ -35,6 +35,9 @@ machine, natively, without emulation at pull time.
 - Pin the digest printed for the manifest list itself, never one of the nested platform entries.
   A platform specific digest is exactly the mistake this rule exists to prevent: it builds clean
   on that one platform and silently emulates, or fails outright, on every other one.
+- Resolving a digest needs network. When the sandbox does not allow the registry, resolve it with
+  a registry client outside the sandbox. The brief states the resolved digests or marks the step
+  as an owner step. An issue holding only that step carries the needs human label.
 - A base image with no `linux/arm64` manifest in its list is named in the Dockerfile, as a
   comment next to the `FROM` line, and in the pull request. State the consequence: the image
   being built cannot run natively on arm64 either, as long as that base image stays amd64 only.

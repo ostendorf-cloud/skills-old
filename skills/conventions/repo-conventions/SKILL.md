@@ -42,26 +42,28 @@ The baseline every repository follows, independent of language.
 ### Layout
 
 - `docs/adr/NNNN-title.md` for decision records, `docs/concepts/<feature>.md` for concept docs.
-  Neither directory exists ahead of time. A skill creates it with the first record it writes, not
-  as part of repository setup.
+  Neither exists ahead of time: a skill creates it with the first record, never at setup.
 - `docs/` for everything else a user or an operator needs to read.
 - No generated artifact in git unless a consumer needs it there, and then it is marked generated
   and checked in CI.
 
 ### Deviations
 
-- One line per `## Deviations` entry in `AGENTS.md`: the convention it drops or changes, then the
-  reason.
-- Read that heading before creating files the baseline describes. An entry that drops a
-  convention skips the step, and the skill says so. No entry means the baseline applies in full.
+- One line per `## Deviations` entry in `AGENTS.md`: the convention it drops, then the reason.
+- Read that heading before creating files the baseline describes. A dropped convention skips its
+  step. No entry means the baseline applies in full.
 
 ### Tooling (development environment)
 
 - `mise.toml` is the only source of tool versions. Pin to the minor version the repository is
   tested with. No `latest`. Pin to the patch where one tool is coupled to another's version.
 - `mise` is the only installer. Never `go install`, `go get -tool`, `npx`, `pipx` or `curl | sh`,
-  in a task, in CI or by hand. A tool missing from the `mise` registry is named, with an
-  alternative proposed instead of reaching for another installer.
+  anywhere. Name a tool missing from the registry and propose an alternative.
+- A step that needs network outside the sandbox is an owner step. The orchestrator names it, gives
+  the exact commands and asks with the question tool. An issue holding only that step carries the
+  needs human label, not the ready label.
+- `mise lock` is an owner step when the sandbox does not allow the hosts. The agent commits the
+  resulting `mise.lock` after the owner pushed it or handed it over.
 - A tool needed on every machine rather than in one repository is Homebrew's job, installed by a
   human, not by an agent.
 - `mise install` is the single setup command. It is documented in the README.
@@ -84,9 +86,8 @@ The baseline every repository follows, independent of language.
 - A throwaway script deleted in the same task lives in the session's scratch directory, outside
   every repository and worktree. Never in `scripts/` or the shared scripts repository.
 - No inline interpreter one liner that will run again, and never one that spans lines.
-- A check that only asserts a convention is not a script. See `conformance-checks`.
-- A check script past one screen means the wrong tool, or none was searched for. Search for an
-  existing tool before building anything that checks, validates or lints.
+- A check that only asserts a convention is not a script, see `conformance-checks`. A check
+  script past one screen means the wrong tool: search for an existing one first.
 
 ### Settings and labels
 
@@ -97,15 +98,12 @@ The baseline every repository follows, independent of language.
 
 ### Scope
 
-- One repository has one purpose. A part that grows its own features, documentation and release
-  cycle gets extracted into its own repository.
+- One purpose per repository. A part with its own features, docs and release cycle is extracted.
 
 ## Guardrails
 
-- Never hand edit `CHANGELOG.md` or a release tool's own state file.
+- Never hand edit a release tool's own state file.
 - Never add a second task runner next to an existing one.
-- Never change a repository or organisation setting outside its infrastructure repository.
-- Never create `docs/adr` or `docs/concepts` ahead of a record.
 - Never override a `## Deviations` entry.
 
 ## Config
