@@ -32,6 +32,16 @@ class CommitMessageTest(unittest.TestCase):
                 decision(run_hook("commit_message.py", bash_payload(command))), "deny", command
             )
 
+    def test_denies_the_default_merge_subject_and_names_the_form_to_use(self):
+        command = "git commit -m \"Merge branch 'main' into fix/7-lockfile\""
+        output = run_hook("commit_message.py", bash_payload(command))
+        self.assertEqual(decision(output), "deny")
+        self.assertIn("chore: merge <base> into <branch>", reason(output))
+
+    def test_allows_a_conventional_merge_subject(self):
+        command = "git commit -m 'chore: merge main into fix/7-lockfile'"
+        self.assertIsNone(decision(run_hook("commit_message.py", bash_payload(command))))
+
     def test_denies_a_subject_over_the_length_limit(self):
         subject = "feat: " + "a" * 70
         command = f"git commit -m '{subject}'"

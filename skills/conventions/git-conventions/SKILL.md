@@ -65,6 +65,8 @@ How branches, commits, pull requests and history stay consistent and reversible.
 ### History
 
 - Update a branch by rebasing onto the default branch. Never merge the default branch into it.
+- Only the owner may allow such a merge, for a conflict a rebase cannot resolve. Its subject is
+  `chore: merge <default branch> into <branch>`. The default `Merge branch ...` subject is denied.
 - A force push is allowed only on a feature branch the current session rebased, and only with
   `--force-with-lease`. Never on the default branch.
 - Revert a mistake on the default branch with `git revert`. Never reset and force push over the
@@ -94,7 +96,8 @@ How branches, commits, pull requests and history stay consistent and reversible.
 
 ## Guardrails
 
-- Never merge the default branch into a feature branch to update it.
+- Never merge the default branch into a feature branch to update it, unless the owner allows it
+  under History.
 - Never force push a branch the current session did not rebase.
 - Never leave a merged or abandoned worktree behind.
 - Attribution lines for an assistant never go into a commit message or a pull request body.
