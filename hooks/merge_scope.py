@@ -69,7 +69,7 @@ RELEASE_LABEL = re.compile(r"^(auto)?release:")
 MENTIONS_MERGE = re.compile(r"\bgh\b.*\bmerge\b|\bmerge\b.*\bgh\b")
 PLAIN_WORD = re.compile(r"^[A-Za-z0-9_./:=@%+,-]+$")
 SEARCH_TOOLS = {"grep", "egrep", "fgrep", "rg", "ag"}
-EXPANSION_CHARS ="$`{}\\()*?[]"
+EXPANSION_CHARS = "$`{}\\()*?[]"
 WRAPPERS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "xargs", "ssh"}
 WRAPPERS |= {"python", "python3", "perl", "ruby", "node"}
 SELECTOR_NUMBER = re.compile(r"^\d+$")
