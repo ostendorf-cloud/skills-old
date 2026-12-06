@@ -226,6 +226,36 @@ class MergeScopeTest(unittest.TestCase):
     def test_asks_for_a_merge_through_xargs(self):
         self.assert_asks(f"echo 12 | xargs gh pr merge --repo {ORG}/tools")
 
+    def test_asks_for_a_merge_spelled_with_a_shell_expansion_or_continuation(self):
+        spellings = (
+            "gh pr merg\\\ne 12",
+            "g\\\nh pr merge 12",
+            "gh pr me$''rge 12",
+            "gh pr me${x}rge 12",
+            "gh pr me$@rge 12",
+            "gh pr me``rge 12",
+            "gh pr me$(true)rge 12",
+            "g${x}h pr merge 12",
+        )
+        for spelling in spellings:
+            with self.subTest(spelling=spelling):
+                self.assert_asks(spelling)
+
+    def test_asks_for_a_merge_in_a_command_substitution(self):
+        self.assert_asks("echo $(gh pr merge 12)")
+
+    def test_stays_silent_when_text_only_names_gh_and_merge(self):
+        commands = (
+            "git commit -m 'docs: explain gh pr merge'",
+            "gh pr create --title 'feat: merge without asking' --body-file body.md",
+            "rg -n 'gh pr merge' docs",
+            "gh run list --branch merge-queue",
+            "git log --grep merge -- hooks/gh.py",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIsNone(decision(self.run_merge(command)), command)
+
     def test_asks_when_the_check_raises_after_the_command_is_read(self):
         import contextlib
         import io

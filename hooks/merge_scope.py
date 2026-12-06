@@ -9,9 +9,13 @@ command that mentions a merge. It stays silent for a command that is no merge at
 or a timeout, blocks the call through `onFailure: block` in the manifest. An exception after
 the command is read asks. The auto mode classifier is a second line of defence, not the gate.
 
-A command mentions a merge when `gh` and `merge` appear in its text with the quote characters
-and backslashes removed, or outside quotes. So `g'h' pr merge` and `bash -c '...'` count.
-Any mention that is not a plain allowlisted merge asks, a shell wrapper included.
+A command mentions a merge by its shell structure, not its text. After backslash newline
+pairs are removed, a part counts when one of its first three words is gh, or is not a plain
+literal and may expand to gh, and the next words are no plain literals or name `merge`. So
+`g'h' pr merge`, `gh pr me$@rge` and `g${x}h pr merge` count, a commit message or a search
+pattern naming gh and merge does not. A shell wrapper (`sh`, `bash`, `zsh`, `eval`, `xargs`,
+`ssh`, a pipe into a shell) hides a script, so a command with one is matched on its text with
+the quoting removed. Any mention that is not a plain allowlisted merge asks, a wrapper included.
 
 The safe case is an allowlist, not a blocklist. The command is exactly one part. It starts
 with the literal tokens `gh pr merge`. Every later token is one of: one selector (number,
@@ -63,6 +67,9 @@ GH_CALL_TIMEOUT = 10
 INFRASTRUCTURE_NAME = re.compile(r"(^|-)(infra|infrastructure)(-|$)")
 RELEASE_LABEL = re.compile(r"^(auto)?release:")
 MENTIONS_MERGE = re.compile(r"\bgh\b.*\bmerge\b|\bmerge\b.*\bgh\b")
+PLAIN_WORD = re.compile(r"^[A-Za-z0-9_./:=@%+,-]+$")
+EXPANSION_CHARS = "$`{}\\()*?[]"
+WRAPPERS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "xargs", "ssh"}
 SELECTOR_NUMBER = re.compile(r"^\d+$")
 SELECTOR_BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 SELECTOR_URL = re.compile(r"^https://([A-Za-z0-9.-]+)/([\w.-]+)/([\w.-]+)/pull/\d+/?$")
@@ -220,12 +227,58 @@ def ask_reason(command: str, cwd: Optional[str]) -> Optional[str]:
     return None
 
 
+def _strip_quotes(word: str) -> str:
+    return re.sub(r"['\"\\]", "", word)
+
+
+def _is_merge_word(word: str) -> bool:
+    stripped = _strip_quotes(word)
+    return stripped == "merge" or stripped.endswith("/merge")
+
+
+def _part_mentions_merge(part: str) -> bool:
+    """Whether the command words of one part may run `gh ... merge`.
+
+    Looks at the first three shell words only, so a commit message, a title or a search
+    pattern further right never counts. A word that is not a plain literal but may expand
+    to gh asks, and so does a gh whose next two words are not plain literals.
+    """
+    words = _common.shell_words(part)
+    for index, word in enumerate(words[:3]):
+        plain = bool(PLAIN_WORD.match(word))
+        stripped = _strip_quotes(word)
+        expansion = any(char in word for char in EXPANSION_CHARS)
+        rest = words[index + 1 :]
+        if stripped.rsplit("/", 1)[-1] == "gh":
+            if not plain:
+                return True
+            if any(any(c in w for c in EXPANSION_CHARS) for w in rest[:2]):
+                return True
+            if any(_is_merge_word(w) for w in rest):
+                return True
+        elif not plain and expansion:
+            lowered = stripped.lower()
+            if ("g" in lowered and "h" in lowered) or any(_is_merge_word(w) for w in rest):
+                return True
+    return False
+
+
 def mentions_merge(command: str) -> bool:
-    """Whether command may run a merge, however its words are quoted or escaped."""
-    unquoted = re.sub(r"['\"\\]", "", command)
-    return bool(
-        MENTIONS_MERGE.search(_common.mask_quoted(command)) or MENTIONS_MERGE.search(unquoted)
-    )
+    """Whether command may run a merge, decided on the shell structure.
+
+    Backslash newline pairs go first. Each part is judged on its command words. A shell
+    wrapper (`sh`, `bash`, `eval`, `xargs`, a pipe into a shell) hides a script in its
+    argument, so a command with one is matched on its text with the quoting removed.
+    """
+    command = command.replace("\\\n", "")
+    parts = _common.command_parts(command)
+    for part in parts:
+        words = _common.shell_words(part)[:3]
+        if any(_strip_quotes(word).rsplit("/", 1)[-1] in WRAPPERS for word in words) and (
+            MENTIONS_MERGE.search(_strip_quotes(command))
+        ):
+            return True
+    return any(_part_mentions_merge(part) for part in parts)
 
 
 def main() -> int:
