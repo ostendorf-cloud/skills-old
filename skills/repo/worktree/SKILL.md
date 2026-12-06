@@ -49,6 +49,9 @@ One checkout, one session, without disturbing a branch another session already h
    the remove. Finish a half deleted worktree, once its branch is confirmed merged, with
    `git worktree remove --force <path>` from the main checkout. Use `git worktree prune` only
    for an entry marked `prunable` whose directory is gone.
+   A session writes only below its start directory and the `allowWrite` paths of the settings.
+   A worktree of another repository needs the entries named in ADR 0012 of the skills
+   repository. They do not cover `git branch -d` there.
 6. List existing worktrees with `git worktree list` and prune one left behind by a merged or
    abandoned branch. A session that ends checks for its own stale worktrees first.
 

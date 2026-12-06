@@ -260,7 +260,9 @@
         "~/.local/share/mise",
         "~/.local/state/mise",
         "~/.kube/cache",
-        "~/.helm/cache"
+        "~/.helm/cache",
+        "~/Code/*/*/*/.git/worktrees",
+        "~/Code/*/*/*/.claude/worktrees"
       ],
       "denyRead": [
         "~/.zshrc",
