@@ -75,6 +75,8 @@ Take one issue from label to a pushed, reviewable pull request.
   A subagent that stops because the pattern is missing did the right thing, see `agent-briefs`.
 - A rework round carries the finding list, not the first pass's transcript, into the subagent.
 - `CI=true` means unattended: no questions to the user, only to the issue.
+- After a merge, reread every open pull request that touches the same capped file before
+  merging the next.
 
 ## Config
 
