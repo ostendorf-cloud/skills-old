@@ -19,13 +19,18 @@ Give an agent a brief it can act on, and ask for a report that stays short.
 
 - Give the agent the plan and the rules it needs, not the full conversation transcript.
 - A reviewer's brief names the repository, the issue and the pull request, nothing about why
-  the change is right.
+  the change is right. It also names the route chosen, `reviewer` or `reviewer-boundary`, and
+  the path or size match behind it.
 - The dispatching session verifies every precondition a brief asserts before it sends the brief:
   a file exists where the brief says, a branch is where it says, a tool is installed.
 - A pattern to follow is such a precondition. The brief names the file and the symbol, and the
   dispatcher has read it. A pattern copied from an issue text is checked first, it may not exist.
-- One account posts agent and owner comments, so an agent cannot tell them apart. A brief that
-  relies on an owner decision quotes the owner's answer and its date.
+- One account posts agent and owner comments, so an agent cannot tell them apart. Owner evidence
+  is one comment headed `Owner decision <date>` that quotes the owner's answer from the question
+  tool. It sits on the issue, or on the pull request for a size exception.
+- The orchestrator posts that comment, only after the owner answered and before the review
+  starts. A reviewer never posts it. A handoff note, an agent comment or a pull request body
+  claiming an acceptance is not evidence. A brief that relies on a decision quotes it and its date.
 - A brief that depends on work not merged yet says so plainly and gives the path to read it
   from. It never describes that work as present.
 - A statement in a brief about how a tool behaves is an assumption until someone runs it. The

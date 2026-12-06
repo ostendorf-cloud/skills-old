@@ -53,6 +53,9 @@ Delegate only where it pays, scope it tightly, and never leave an agent running.
   states why in one line, tokens and time against capability.
 - Review: the `reviewer` agent, `sonnet`. The `reviewer-boundary` agent, `opus`, only when the
   path list in `work-review` matches. The list decides, not a feeling about the change.
+  Before it chooses, the orchestrator reads that list, runs `gh pr diff <number> --name-only`
+  and checks the changed line count. Loading `work-review` starts no review: a review needs a
+  reviewer agent with a named pull request.
 - Plan: `opus`. Search and lookup: the built in search agent. Kept research: `researcher`,
   `sonnet`, one question whose sources must outlive the chat. The session posts its file.
 - An agent definition is missing in this installation: use a general agent with the same model
@@ -64,8 +67,9 @@ Delegate only where it pays, scope it tightly, and never leave an agent running.
   whole history on every request. Both cost.
 - Continue the same agent with a message for a rework round, a re-review and a follow up
   question on its own work. Never spawn a second agent for that.
-- A re-review of a pushed head: fetch and push first, then give the reviewer the head sha and
-  the worktree path. `work-review` holds the reading steps.
+- A re-review of a pushed head: fetch and push first, then give the reviewer the old and the
+  new head sha and the worktree path. Check the old sha with `git cat-file -e <old>` before
+  the brief goes out. `work-review` holds the reading steps and the comparison.
 - Bundle small issues of one repository into one `implementer`: each small enough for one
   commit, no overlap in files, one worktree per issue named in the brief.
 - A large issue gets a fresh agent. So does an agent whose report says it neared its turn limit.
