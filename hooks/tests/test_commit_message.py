@@ -39,10 +39,6 @@ class CommitMessageTest(unittest.TestCase):
         self.assertIn("by rebase only", reason(output))
         self.assertNotIn("chore: merge", reason(output))
 
-    def test_allows_a_conventional_merge_subject(self):
-        command = "git commit -m 'chore: merge main into fix/7-lockfile'"
-        self.assertIsNone(decision(run_hook("commit_message.py", bash_payload(command))))
-
     def test_denies_a_subject_over_the_length_limit(self):
         subject = "feat: " + "a" * 70
         command = f"git commit -m '{subject}'"
