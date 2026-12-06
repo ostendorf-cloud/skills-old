@@ -13,8 +13,7 @@ Judge one pushed pull request as a different agent than the one that built it.
 
 ## When to use
 
-- An issue carries `ai: review requested` or `ai: ready` and its pull request is open.
-- Any other state: the reviewer reports it and moves no label.
+- Start: `ai: review requested` or `ai: ready`, pull request open. Else report it, move no label.
 - Loading starts no review. Without repository, issue and pull request, read or asked, none starts.
 
 ## Independence
@@ -87,7 +86,8 @@ Judge one pushed pull request as a different agent than the one that built it.
   a head to read it. Each is a file of its own, never the code under review, never committed,
   staged or pushed, deleted in the same task, the worktree left as found. A probe that starts
   no process, itself or through the code it calls, may be a temporary test file there. One
-  that executes command shapes or real git behaviour follows the baseline probe rule.
+  that executes command shapes or real git behaviour follows the baseline probe rule. For an old
+  file version, add a detached investigation worktree at its sha (`worktree`), removed in-task.
 - A claim settled only by reading is named unverified in the verdict, with what it rests on,
   whether or not running it was attempted. `kubeconform` not run here is one: read its CI job.
 - A re-review continues the first reviewer, see `agents`. It judges the finding list, then reads
