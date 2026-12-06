@@ -18,6 +18,7 @@ One way to build interface previews, so every website shows them the same honest
 ### When a preview is allowed
 
 - Only a view that exists in the app today.
+- Only a view that shows real content, never one with only placeholder text.
 - Only invented fixture data: fictitious names, reserved test domains, made up amounts.
 - Never real customer data, never a real name or address.
 - A product in development must not look finished. Every image says it is a preview.
@@ -55,8 +56,10 @@ One way to build interface previews, so every website shows them the same honest
 - The repository checks it: run the task twice and compare the hashes of the outputs.
 - The same app build, browser build and operating system give the same bytes.
 - Fonts may differ across operating systems. Regenerate on one machine only.
-- Unverified: that two runs give identical files. No repository has proven the check yet.
-- The first repository that adds the check reports the result back to this skill.
+- First result: two runs gave identical files. `git status --short` showed no change and the
+  sizes matched byte for byte.
+- Limit: one machine without the sandbox, no CI confirmation.
+- Still open: a CI run or a second machine would confirm it. Report that result back to this skill.
 
 ### Label
 
