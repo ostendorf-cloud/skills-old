@@ -31,7 +31,11 @@ One checkout, one session, without disturbing a branch another session already h
    original checkout.
 5. Once the branch's pull request merges: `git worktree remove .claude/worktrees/<branch>`, then
    `git branch -d <branch>`, then `git worktree prune`. A worktree lives as long as its pull
-   request. A `could not lock config file .git/config` message on the remove is harmless once
+   request.
+   `git branch -d` checks against the local default branch, which can lag the remote. When it
+   fails with `not fully merged`, check the merge on the remote first:
+   `gh pr view <number> --json state,mergeCommit`. Only state `MERGED` allows
+   `git branch -D <branch>`. Never `-D` without that check. Check and delete one branch at a time. A `could not lock config file .git/config` message on the remove is harmless once
    `git worktree list` no longer shows the path. Prune afterwards.
    A remove that reports an error can leave the entry marked `prunable` while the directory is
    gone. Report that state to the owner, who runs `git worktree prune`.
