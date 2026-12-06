@@ -96,7 +96,8 @@ def main() -> int:
     except Exception:
         return _common.emit_empty()
     return _common.allow(
-        EVENT, f"A {kind} of the feature branch {branch} in a linked worktree, never the default branch."
+        EVENT,
+        f"A {kind} of {branch} in a linked worktree, never the default branch.",
     )
 
 
