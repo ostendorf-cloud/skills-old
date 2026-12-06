@@ -44,8 +44,10 @@ Take one issue from label to a pushed, reviewable pull request.
 8. Verify fails and is not fixable, or the issue is ambiguous: move the label to `blocked`,
    comment the reason, stop.
 9. Commit via the `commit` skill, referencing the issue, signed off where a DCO check applies.
-   A brief may hand the commit step to the `implementer`. Then check its commits before the
-   push, the sign-off included.
+   A brief may hand the commit step to the `implementer`. Where a DCO check applies, that brief
+   says `git commit -s`. Check its commits before the push, the sign-off included:
+   `git log --format='%(trailers:key=Signed-off-by)' <base>..HEAD`. Every commit shows a
+   trailer. Sign a commit without one with `git rebase --signoff <base>` before the push.
 10. Push the branch.
 11. Open a draft pull request via the `pr` skill, body includes `Closes #<number>`, or
     `Part of #<number>` under that skill's `Closes` rule. Re-working an existing pull request:
