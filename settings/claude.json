@@ -262,7 +262,9 @@
         "~/.kube/cache",
         "~/.helm/cache",
         "~/Code/*/*/*/.git/worktrees",
-        "~/Code/*/*/*/.claude/worktrees"
+        "~/Code/*/*/*/.git/worktrees/**",
+        "~/Code/*/*/*/.claude/worktrees",
+        "~/Code/*/*/*/.claude/worktrees/**"
       ],
       "denyRead": [
         "~/.zshrc",

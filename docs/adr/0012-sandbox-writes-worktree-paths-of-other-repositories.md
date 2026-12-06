@@ -60,5 +60,11 @@ Date: 2026-12-06
   - Whether a built in protection of `.git` still blocks a write below `.git/worktrees`.
   - Whether `git worktree remove` of a worktree that holds a `.claude/settings.json` passes the
     protected paths of the sandbox.
+- Measured 2026-12-06 after the change was installed (issue 437): a glob entry matches only the
+  directory itself, not its children. In a peer repository `touch .git/worktrees` and
+  `touch .claude/worktrees` succeed, while `mkdir`, `touch` and `rmdir` of an entry below them
+  fail with `Operation not permitted`. A literal path entry covers its children. The two globs
+  therefore get a `/**` twin each. The settings reference lists `**` as working on macOS. The
+  `/**` entries are not yet measured and need `task install` and a new session.
 - The change is live after `task install` and a new session. Issues 380 and 381 stay open until a
   session started outside the repository removes a worktree of another one.
