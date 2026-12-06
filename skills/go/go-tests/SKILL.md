@@ -66,6 +66,11 @@ Procedure and conventions for adding tests to a Go module.
 
 - A module download that fails with an x509 error means `go build`, `go vet` and `go test` do
   not run locally. The baseline sandbox traps cover the error.
+- `proxy.golang.org` is blocked in the sandbox, so `task check` cannot finish for a Go module.
+- Never edit `go.mod` or `go.sum` to match the cache. No session uses an offline `-modfile`.
+- `go get` runs alone from the module directory, because a `mise` wrapper keeps it inside the
+  sandbox. It may move to the background. Wait for its notice.
+- A package that needs no uncached module still runs. CI proves the rest.
 - The report says "not run", never "passed". CI is the proof.
 - Read the code under test and its dependencies in the module cache, `~/go/pkg/mod`, and reason
   through each new test against it. Name each such test as unverified.
