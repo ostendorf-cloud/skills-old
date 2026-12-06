@@ -25,11 +25,12 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
    Call `gh` once per command, never inside a shell loop: several calls in a loop can fail
    reading gh's own configuration, which looks like a permission problem.
    Retry a transient dial error once.
-   To wait for a pending check, run `gh run watch <run-id>` as one call with the Bash tool's
-   `timeout` of at most 600000: no pipe, no loop, no other `gh` call in the message. If the
-   call moves to the background, wait for its notice and start no second copy.
-   `gh pr checks --watch` exits 1 while checks are pending. Read `gh pr checks <number> --json
-   name,bucket` instead, never the exit code.
+   A pull request head carries several workflow runs, so a single run never proves all checks
+   are done. Read `gh pr checks <number> --json name,bucket` and judge by the buckets, never by
+   the exit code. `gh pr checks` exits 8 while checks are pending, seen in the sandbox and
+   documented in `gh pr checks --help`.
+   A bucket still `pending`: this skill documents no blocking wait. Report the checks as
+   pending and read them again later. Other skills cite this step for the wait rule.
 2. Classify the failure before touching anything: a real defect, an environment
    difference (tool version, missing dependency, platform, locale, timezone), a flake
    (timing, network, ordering, shared state), or infrastructure (rate limit, outage,
@@ -63,8 +64,8 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
   (`proxy.golang.org` is blocked) or a frontend (the pnpm store lock is not writable).
 - That reproduces on an unmodified checkout. It is an environment limit, never evidence about a
   change, and never worth investigating per repository.
-- `mise x` provisions every pinned tool before running anything, so one tool the sandbox cannot
-  fetch blocks every target. Run the mise-pinned binary directly, which is equivalent.
+- `mise x` and `mise exec` provision every pinned tool before running anything, so one tool
+  the sandbox cannot fetch blocks every target. Run the mise-pinned binary directly, which is equivalent.
 - A review cannot run a `task` target that stays blocked after the `HOME` route below. It runs
   the underlying tool of each target directly, for example `markdownlint-cli2` or `swift test`,
   and reads the CI result on the head commit.
@@ -75,8 +76,9 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
   `HOME="$TMPDIR/home" task --trusted-hosts github.com <target>`.
 - `--remote-cache-dir` does not help for a git include: task 3.54.0 still writes
   `task-git-repos` under the user cache directory.
-- When `task` cannot run at all, run the commands of the target from `Taskfile.yaml` directly
-  through `mise exec`. Report the target as not run and name the substitute.
+- When `task` cannot run at all, run the commands of the target from `Taskfile.yaml` directly,
+  with the mise-pinned binary and never through `mise x` or `mise exec`. Report the target as
+  not run and name the substitute.
 - `go get` runs alone and may move to the background. Wait for its notice.
 - CI is the proof for a target that cannot run locally. The pull request lists it as not run.
 - A Go module missing from the cache fails with `x509: OSStatus -26276`. Never edit `go.mod` or

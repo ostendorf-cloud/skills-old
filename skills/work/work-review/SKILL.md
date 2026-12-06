@@ -37,7 +37,7 @@ Judge one pushed pull request as a different agent than the one that built it.
 4. Read CI from `gh pr checks <number>` or the commit's check-runs via `gh api`, never a branch
    filtered runs list. One `gh` per command. A `## Verification` naming no commit is unverified.
    A check still pending: post no verdict, keep the label, report it and stop. The orchestrator
-   waits with `gh pr checks <number> --watch` as one background call and continues this reviewer.
+   waits as `fix-ci` step 1 describes, with one background call, and continues this reviewer.
    `in_progress` with `conclusion: success` and `completed_at` set, unchanged over two reads, is
    pending too: the orchestrator reruns the job and waits. `changes requested` does not wait.
 5. Run config `verify` against the pushed branch, unless a CI job ran each of its targets green
