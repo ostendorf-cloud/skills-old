@@ -5,14 +5,12 @@
 
 The orchestrator asks every owner decision with the question tool in the same turn. An
 owner step that stands only as bold text is never read. The hook looks at
-last_assistant_message from the payload. It counts as a bold owner step when:
+last_assistant_message from the payload. An owner step is a bold span that starts with the
+marker `For you now`, for example `**For you now:** merge the pull request`. The marker may
+stand anywhere: in a table cell, at the start of a line or inside a sentence.
 
-- a markdown table row holds a bold span, the header row of a table excepted, or
-- a line starts with a bold span, after leading whitespace and an optional list or quote
-  marker (`-`, `*`, `+`, `1.`, `>`).
-
-Bold in the middle of a sentence and headings do not count. Fenced code blocks and inline
-code spans are removed first.
+Any other bold text is a label or an emphasis and does not count. Fenced code blocks and
+inline code spans are removed first.
 
 When such a step exists, the hook reads the transcript from its end, back to the last real
 user message: a user record the person wrote. Tool results, meta records and text the
@@ -40,33 +38,20 @@ EVENT = "Stop"
 QUESTION_TOOL = "AskUserQuestion"
 CHUNK_SIZE = 64 * 1024
 MAX_SCAN_BYTES = 16 * 1024 * 1024
-BOLD_SPAN = re.compile(r"\*\*[^*\n]+\*\*")
-BOLD_LINE_START = re.compile(r"^\s*(?:(?:>|[-*+]|\d+[.)])\s+)*\*\*[^*\n]+\*\*")
+OWNER_STEP = re.compile(r"\*\*For you now\b[^*\n]*\*\*", re.IGNORECASE)
 # Text a harness injects as a user record, for example a finished background task.
 INJECTED_PREFIXES = ("<task-notification>", "<system-reminder>", "<local-command")
-TABLE_ROW = re.compile(r"^\s*\|")
-TABLE_SEPARATOR = re.compile(r"^\s*\|[\s:|-]*-[\s:|-]*$")
 
 REASON = (
-    "An owner step stands as bold text and this turn made no question tool call. "
-    "The user reads only the question tool. Ask every bold owner step with the question "
+    "An owner step stands as bold text with the marker For you now and this turn made no "
+    "question tool call. The user reads only the question tool. Ask every bold owner step with the question "
     "tool in this turn, then end the turn."
 )
 
 
 def has_owner_step(message: str) -> bool:
-    """True when message holds a bold owner step as defined in the module docstring."""
-    lines = _common.strip_code(message).splitlines()
-    for index, line in enumerate(lines):
-        if TABLE_ROW.match(line):
-            following = lines[index + 1] if index + 1 < len(lines) else ""
-            if TABLE_SEPARATOR.match(following):
-                continue
-            if BOLD_SPAN.search(line):
-                return True
-        elif BOLD_LINE_START.match(line):
-            return True
-    return False
+    """True when message holds a bold owner step marker outside code."""
+    return OWNER_STEP.search(_common.strip_code(message)) is not None
 
 
 def reversed_lines(path: str) -> Iterator[bytes]:

@@ -19,7 +19,7 @@ from helper import run_hook
 STATUS_TABLE = (
     "| Repo | Issue | Status | Next |\n"
     "|---|---|---|---|\n"
-    "| skills | 295 | review | **Merge PR 301** |\n"
+    "| skills | 295 | review | **For you now:** merge PR 301 |\n"
 )
 
 
@@ -99,9 +99,25 @@ class AskOwnerTest(unittest.TestCase):
         self.assertEqual(output.get("decision"), "block")
         self.assertIn("question tool", output.get("reason", ""))
 
-    def test_blocks_a_line_that_starts_with_a_bold_span(self):
+    def test_blocks_a_line_that_starts_with_the_marker(self):
         records = [user(), assistant(TEXT)]
-        output = self.stop("**Now for you:** merge the pull request.\n", records)
+        output = self.stop("**For you now:** merge the pull request.\n", records)
+        self.assertEqual(output.get("decision"), "block")
+
+    def test_allows_bold_list_labels_without_an_owner_step(self):
+        message = (
+            "Open work:\n"
+            "- **valkey-operator**: PR 12 in review\n"
+            "- **skills**: issue 372 in progress\n"
+            "1. **Status**: waiting for CI\n"
+            "> **Note**: nothing else\n"
+            "| **Repo** | Status |\n|---|---|\n| **skills** | review |\n"
+        )
+        self.assertEqual(self.stop(message, [user(), assistant(TEXT)]), {})
+
+    def test_blocks_the_marker_after_bold_list_labels(self):
+        message = "- **valkey-operator**: PR 12 in review\n**For you now:** merge PR 12.\n"
+        output = self.stop(message, [user(), assistant(TEXT)])
         self.assertEqual(output.get("decision"), "block")
 
     def test_a_question_in_an_earlier_turn_does_not_count(self):
@@ -154,12 +170,12 @@ class AskOwnerTest(unittest.TestCase):
     def test_blocks_a_bold_step_in_a_list_item_or_quote(self):
         records = [user(), assistant(TEXT)]
         for line in (
-            "- **Merge PR 298**",
-            "* **Merge PR 298**",
-            "+ **Merge PR 298**",
-            "1. **Merge PR 298**",
-            "> **Merge PR 298**",
-            "  - **Merge PR 298**",
+            "- **For you now:** merge PR 298",
+            "* **For you now:** merge PR 298",
+            "+ **For you now:** merge PR 298",
+            "1. **For you now:** merge PR 298",
+            "> **For you now:** merge PR 298",
+            "  - **For you now:** merge PR 298",
         ):
             with self.subTest(line=line):
                 output = self.stop(f"For you now:\n{line}\n", records)

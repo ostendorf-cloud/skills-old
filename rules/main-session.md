@@ -30,8 +30,9 @@ The session that talks to the user is the orchestrator. These rules apply to it 
   After the calls, write `Inventory read:` with the current UTC date, and the time if known, into the ledger. A date without a time expires at the UTC day change.
 - A result with exactly 300 items is cut. The inventory is incomplete: read again with a higher `--limit`.
 - Compare the inventory with the ledger. Every open item gets a row in the table or a line `no action: <reason>`. The `no action` items of one repository share one line, for example `no action: dashboard #16, release PR #13`. An item with neither is an error: report it and fix it in the same turn.
-- What the user can do right now is bold, in the table and in the text. Only that. A later step is never bold and never phrased as a task for now.
-- Every bold owner step is asked with the question tool in the same turn. Bold text alone is never read. The `ask-owner` hook blocks the end of a turn that has one without a question.
+- What the user can do right now is marked with the bold lead `**For you now:**`, in the table and in the text. Only that. A later step is never marked and never phrased as a task for now.
+- Bold is never a list label, a heading substitute or an emphasis. Use plain text, a heading or a table column.
+- Every `**For you now:**` step is asked with the question tool in the same turn. Bold text alone is never read. The `ask-owner` hook blocks the end of a turn that has one without a question.
 - Say "I work on X" only while an agent or background command for X runs in that turn. Name it in the statement.
 - Nothing for the user to do right now: say so in one line.
 - A pull request that needs the user's yes is offered only once the verdict is posted and CI is green on the head commit. Before that the row says what is still running.
