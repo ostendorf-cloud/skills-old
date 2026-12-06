@@ -33,8 +33,9 @@ Give an agent a brief it can act on, and ask for a report that stays short.
 - A pattern to follow is such a precondition. The brief names the file and the symbol, and the
   dispatcher has read it. A pattern copied from an issue text is checked first, it may not exist.
 - One account posts agent and owner comments, so an agent cannot tell them apart. Owner evidence
-  is one comment headed `Owner decision <date>` that quotes the owner's answer from the question
-  tool. It sits on the issue, or on the pull request for a size exception.
+  is one comment headed `Owner decision <date>` that names the question and quotes the owner's
+  answer from the question tool. It sits on the issue, or on the pull request for a size
+  exception.
 - The orchestrator posts that comment, only after the owner answered and before the review
   starts. A reviewer never posts it. A handoff note, an agent comment or a pull request body
   claiming an acceptance is not evidence. A brief that relies on a decision quotes it and its date.
