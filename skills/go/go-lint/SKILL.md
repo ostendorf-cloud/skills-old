@@ -76,6 +76,8 @@ data, err := os.ReadFile(cfg.CertPath)
   directly, as `fix-ci` describes.
 - CI is the proof for a lint target that did not run. Report it as not run.
 - A missing module cache entry fails with an x509 error. Never edit `go.mod` or `go.sum` for it.
+- The same error stops `go build` and `go vet` too. Report each Go check that did not run as
+  "not run", never "passed".
 - The traps and the reasons are in `fix-ci`, section Sandbox limits.
 
 ## Guardrails
