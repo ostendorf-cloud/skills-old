@@ -912,6 +912,28 @@ RUN_GO_GET_ALONE = (
 )
 
 
+RUN_GO_GET_WITHOUT_MISE = (
+    "go get behind a mise wrapper runs inside the sandbox and fails the TLS check, because "
+    "only a lone go get leaves it. cd into the module directory in its own call, then run a "
+    "lone go get. The module directory carries the mise.toml pin, so no wrapper is needed."
+)
+
+
+def go_get_behind_mise(raw_part: str) -> bool:
+    """Whether raw_part runs `go get` behind `mise x --`, `mise exec --` or
+    `mise exec <tool> --`."""
+    words = shell_words_of(_common.strip_env_prefix(raw_part))
+    if len(words) < 3 or _common.token_name(words[0]) != "mise" or words[1] not in ("x", "exec"):
+        return False
+    # strip_wrappers reads a tool spec only behind `exec`, so `mise x <tool> --` is cut here.
+    rest = words[2:]
+    if rest[0] != "--" and len(rest) > 1 and rest[1] == "--":
+        rest = rest[1:]
+    if rest[0] != "--":
+        return False
+    return go_get_words(" ".join(rest[1:])) is not None
+
+
 def go_get_words(raw_part: str) -> Optional[tuple[list[str], int]]:
     """The words of raw_part and the index of the `go` word, when the part runs `go get`
     behind nothing but env assignments, `env` and `time`, None otherwise. The options
@@ -948,7 +970,7 @@ def go_get_shape_violation(command_alone: bool, raw_part: str) -> Optional[str]:
         return None
     found = go_get_words(raw_part)
     if found is None:
-        return None
+        return RUN_GO_GET_WITHOUT_MISE if go_get_behind_mise(raw_part) else None
     words, index = found
     prefix_ok = not any(
         ENV_ASSIGNMENT.match(word) or _common.token_name(word) == "env" for word in words[:index]
