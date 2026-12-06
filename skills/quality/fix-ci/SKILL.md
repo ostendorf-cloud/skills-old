@@ -75,6 +75,10 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
   `HOME="$TMPDIR/home" task --trusted-hosts github.com <target>`.
 - `--remote-cache-dir` does not help for a git include: task 3.54.0 still writes
   `task-git-repos` under the user cache directory.
+- When `task` cannot run at all, run the commands of the target from `Taskfile.yaml` directly
+  through `mise exec`. Report the target as not run and name the substitute.
+- `go get` runs alone and may move to the background. Wait for its notice.
+- CI is the proof for a target that cannot run locally. The pull request lists it as not run.
 - A Go module missing from the cache fails with `x509: OSStatus -26276`. Never edit `go.mod` or
   `go.sum` to match the cache. No session uses an offline `-modfile` until the owner decides.
   A package that needs no uncached module still runs. CI proves the rest.

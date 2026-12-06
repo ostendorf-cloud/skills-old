@@ -62,6 +62,9 @@ Applies to every session, every subagent and every repository. Conventions live 
   - `gh` chained with `;`, `&&` or a pipe is denied. Run it as the only command of its call.
   - `gh pr checks --watch` exits 1 while checks are pending and reads as a failure. Read `--json name,bucket`, or wait with `gh run watch <run-id>`, which exits 0 on completion.
   - A Go module missing from the cache fails to download with `x509: OSStatus -26276`, so do not edit `go.mod` or `go.sum` to match the cache. `go list -m -versions` and `setup-envtest list` fail the same way. No session may use an offline `-modfile` until the owner decides.
+  - `task` fails with `mkdir .../Library/Caches/task/task-git-repos: operation not permitted`. Run the Taskfile commands through `mise exec`.
+  - `go get` takes over 120 seconds and moves to the background. Run it alone and wait for its notice.
+  - A target that cannot run locally is proven by CI. The report and the pull request list it as not run, with the reason.
   - `task check` and `mise x` limits in a sandbox: see `fix-ci`.
 
 ## Autonomy and safety
