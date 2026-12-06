@@ -281,6 +281,10 @@ TRIGGERS = (
         r"(vorschaubilder|vorschau-?screenshots?)\b.{0,30}\b(bauen|erstellen|erzeugen|pr(ü|ue)fen))\b",
     ),
     (
+        "playwright",
+        r"\b(playwright|headless browser (fails?|crash\w*|cannot launch))\b",
+    ),
+    (
         "agent-briefs",
         r"\b(write (a |the )?(sub)?agent brief|"
         r"write (a |the )?brief for (the |an? )?(sub)?agent\w*|"

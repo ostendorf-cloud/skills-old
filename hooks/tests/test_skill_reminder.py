@@ -91,6 +91,11 @@ PHRASES = {
         "update the app previews",
         "Vorschaubilder erstellen",
     ),
+    "playwright": (
+        "set up playwright",
+        "playwright install fails",
+        "the headless browser crashes",
+    ),
     "website-conventions": (
         "new website",
         "build a website",
@@ -594,6 +599,24 @@ class SkillReminderTest(unittest.TestCase):
         ]
         for prompt in cases:
             self.assertNotIn("preview-screenshots", skill_reminder.matches(prompt), prompt)
+
+    def test_matches_playwright_tasks(self):
+        cases = [
+            "set up playwright for the previews",
+            "playwright install fails in the sandbox",
+            "the headless browser crashes on launch",
+        ]
+        for prompt in cases:
+            self.assertIn("playwright", skill_reminder.matches(prompt), prompt)
+
+    def test_stays_quiet_on_browser_talk_without_playwright(self):
+        cases = [
+            "open the page in the browser",
+            "the browser tab is slow",
+            "run the end to end tests",
+        ]
+        for prompt in cases:
+            self.assertNotIn("playwright", skill_reminder.matches(prompt), prompt)
 
     def test_stays_quiet_on_a_brief_that_is_no_agent_brief(self):
         cases = [
