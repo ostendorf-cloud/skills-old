@@ -32,11 +32,12 @@ class CommitMessageTest(unittest.TestCase):
                 decision(run_hook("commit_message.py", bash_payload(command))), "deny", command
             )
 
-    def test_denies_the_default_merge_subject_and_names_the_form_to_use(self):
+    def test_denies_the_default_merge_subject_and_names_rebase_only(self):
         command = "git commit -m \"Merge branch 'main' into fix/7-lockfile\""
         output = run_hook("commit_message.py", bash_payload(command))
         self.assertEqual(decision(output), "deny")
-        self.assertIn("chore: merge <base> into <branch>", reason(output))
+        self.assertIn("by rebase only", reason(output))
+        self.assertNotIn("chore: merge", reason(output))
 
     def test_allows_a_conventional_merge_subject(self):
         command = "git commit -m 'chore: merge main into fix/7-lockfile'"

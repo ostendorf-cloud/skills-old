@@ -54,8 +54,8 @@ FORMAT_HINT = (
 )
 DEFAULT_MERGE_SUBJECT = re.compile(r"^Merge (branch|remote-tracking branch|pull request) ")
 MERGE_HINT = (
-    " For a merge commit use chore: merge <base> into <branch>, for example "
-    "chore: merge main into fix/7-lockfile. The rules still prefer a rebase over a merge."
+    " Never merge the default branch into a feature branch. "
+    "A feature branch takes the default branch by rebase only."
 )
 
 
