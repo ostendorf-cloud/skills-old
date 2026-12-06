@@ -2929,6 +2929,24 @@ class PackageCommandShapeTest(unittest.TestCase):
         ]:
             self.assertEqual(decision(self.check(command)), "deny", command)
 
+    def test_denies_go_get_behind_a_mise_wrapper_and_names_the_working_form(self):
+        for command in [
+            "mise x go@1.27.4 -- go get github.com/stretchr/testify@v1.9.0",
+            "mise exec -- go get ./...",
+            "mise x -- go get ./...",
+        ]:
+            out = self.check(command)
+            self.assertEqual(decision(out), "deny", command)
+            self.assertIn("cd into the module directory", reason(out))
+            self.assertIn("lone go get", reason(out))
+
+    def test_allows_other_go_subcommands_behind_a_mise_wrapper(self):
+        for command in ["mise x -- go build ./...", "mise exec go@1.27.4 -- go test ./..."]:
+            self.assertIsNone(decision(self.check(command)), command)
+
+    def test_allows_go_get_behind_a_mise_wrapper_off_macos(self):
+        self.assertEqual(self.check("mise x -- go get ./...", "linux"), {})
+
     def test_never_touches_pnpm_which_runs_inside_the_sandbox(self):
         for command in [
             "pnpm install",

@@ -82,7 +82,8 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
 - When `task` cannot run at all, run the commands of the target from `Taskfile.yaml` directly,
   with the mise-pinned binary, through `mise exec` only when every pinned tool is installed. Report
   the target as not run and name the substitute.
-- `go get` runs alone and may move to the background. Wait for its notice.
+- `go get` runs alone from the module directory, because a `mise` wrapper keeps it inside the
+  sandbox. It may move to the background. Wait for its notice.
 - CI is the proof for a target that cannot run locally. The pull request lists it as not run.
 - A Go module missing from the cache fails with `x509: OSStatus -26276`. Never edit `go.mod` or
   `go.sum` to match the cache. No session uses an offline `-modfile`.
