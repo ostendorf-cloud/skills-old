@@ -100,8 +100,11 @@ Judge one pushed pull request as a different agent than the one that built it.
   worktree path and puts the result in the brief: a fresh clone lacks an unreachable old sha.
   Present: `git range-diff <base>..<old> <base>..<new>` in that worktree. Else `gh api
   repos/<owner>/<repo>/compare/<old>...<new>`. The report names the comparison used.
-- Owner evidence is the `Owner decision <date>` comment of `agent-briefs`, never a handoff note,
-  agent comment or pull request body. Without it a size exception is unverified, never a block.
+- Owner evidence is the issue body or a dated comment, such as the `Owner decision <date>` one
+  of `agent-briefs`, never a handoff note, agent comment or pull request body. Without it a size
+  exception is unverified, never a block. A decision found only in a pull request or an ADR is
+  a `Should` finding, fix: record it on the issue. One that overrides an acceptance criterion
+  is recorded in the issue body. Whether it is right is not judged.
 - `done` is a real acceptance, only through an independent review. Unsure: `needs human`. A
   round cap, when set, is a floor for a human decision, never a way to wave through work.
 - A `## Verification` section is a claim. The pull request's own CI result for the head decides.
