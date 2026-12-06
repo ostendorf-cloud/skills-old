@@ -118,7 +118,7 @@ task doctor
 - Standard library only. Python 3.9 compatible. Exit 0 always, decisions go through the JSON
   protocol on stdout.
 - A hook denies, adds context or blocks a `Stop`. It asks only when the manifest says so, and only
-  for a command with no static `allow` rule. An error or timeout then ends in the normal prompt.
+  for a command with no static `allow` rule, and its manifest entry sets `onFailure: block`.
 - A deny names the rule and what to do instead in one or two sentences.
 - Unparseable input or an internal error prints `{}` and exits 0. A hook never blocks by accident.
 - Match on the command text after splitting on `&&`, `||`, `;` and `|`. A deny applies when any
@@ -144,7 +144,7 @@ task doctor
 - A file rule is written as `Edit(path)` or `Read(path)`. `Edit` covers every file editing
   tool. A path rule on `Write`, `NotebookEdit`, `MultiEdit` or `Glob` is never matched and
   `validate` rejects it, in the overlay example too.
-- `ask` outranks `allow` and forces a prompt even in auto mode. Keep `ask` to merge, release,
-  apply, delete class commands.
+- `ask` outranks `allow` and forces a prompt even in auto mode. Keep `ask` to release, apply,
+  delete class commands. The merge gate is the `merge-scope` hook.
 - Personal values such as organisation names and extra domains live in the local overlay, never
   here.

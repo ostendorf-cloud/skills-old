@@ -19,7 +19,8 @@ Date: 2026-12-06
 - The hook fails safe. `gh pr merge` has no `allow` and no `ask` rule in settings. The hook
   returns `allow` only for one plain `gh pr merge` whose every token is allowlisted and whose
   repository it verified. It returns `ask` for every other command that mentions a merge.
-- An error, a timeout or an empty answer therefore ends in the normal permission prompt.
+- A crash or a timeout of the hook blocks the call through `onFailure: block`. An exception
+  after the command is read asks. The auto mode classifier is a second line of defence only.
 - Documentation read on 2026-12-06. The hooks page: "`allow` skips the permission prompt" and
   "Deny and ask rules are still evaluated regardless of what the hook returns". The permissions
   page: "a matching ask rule still prompts even when the hook returned `allow` or `ask`". The
