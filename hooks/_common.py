@@ -465,13 +465,13 @@ def strip_wrappers(part: str) -> str:
     while current != previous:
         previous = current
         current = strip_env_prefix(current)
-        current = _strip_mise_exec(current)
+        current = strip_mise_exec(current)
         current = _strip_env_command(current)
         current = _strip_flagged_wrapper(current)
     return current
 
 
-def _strip_mise_exec(part: str) -> str:
+def strip_mise_exec(part: str) -> str:
     """Removes a leading `mise exec --`, `mise x --`, `mise exec <tool> --` or
     `mise x <tool> --` from part, the tool a single token with no spaces."""
     tokens = shell_words(part)

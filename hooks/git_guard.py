@@ -922,10 +922,11 @@ RUN_GO_GET_WITHOUT_MISE = (
 def go_get_behind_mise(raw_part: str) -> bool:
     """Whether raw_part runs `go get` behind `mise x --`, `mise exec --` or
     `mise exec <tool> --`."""
-    words = shell_words_of(_common.strip_env_prefix(raw_part))
-    if len(words) < 3 or _common.token_name(words[0]) != "mise" or words[1] not in ("x", "exec"):
+    part = _common.strip_env_prefix(raw_part)
+    wrapped = _common.strip_mise_exec(part)
+    if wrapped == part:
         return False
-    return go_get_words(_common.strip_wrappers(raw_part)) is not None
+    return go_get_words(wrapped) is not None
 
 
 def go_get_words(raw_part: str) -> Optional[tuple[list[str], int]]:
@@ -1113,9 +1114,23 @@ def may_need_reading(command: str) -> bool:
     neither `git` nor `get` cannot run a git call or a `go get`, so main answers it before
     any parsing or query. This is a superset of every segment that starts with git, also
     behind env prefixes and wrappers, and it keeps a git call hidden in `sh -c`, `eval` or
-    a substitution on the full path."""
-    text = SPELLING_NOISE.sub("", command.replace("\\\n", "")).lower()
-    return "git" in text or "get" in text
+    a substitution on the full path.
+
+    The full reader turns the two characters backslash n and backslash t into a line
+    break and a tab for text fed to a shell, then joins backslash newline pairs, at every
+    level of nesting. The check reads the same decoded texts, so a git hidden behind a
+    printf or echo -e line break piped into a shell stays on the full path."""
+    text = command
+    for _ in range(NESTING_LIMIT + 2):
+        for variant in (text, text.replace("\\\\", "\\")):
+            flat = SPELLING_NOISE.sub("", variant.replace("\\\n", "")).lower()
+            if "git" in flat or "get" in flat:
+                return True
+        decoded = text.replace("\\n", "\n").replace("\\t", "\t")
+        if decoded == text:
+            return False
+        text = decoded
+    return True
 
 
 def git_calls(command: str, cwd: Optional[str], budget: Optional[Budget] = None) -> list[GitCall]:

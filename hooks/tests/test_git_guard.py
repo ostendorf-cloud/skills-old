@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for git_guard.py."""
 
+import ast
 import contextlib
 import io
 import json
@@ -1938,10 +1939,45 @@ class EarlyReturnTest(unittest.TestCase):
             "g''it push origin main",
             "GIT push origin main",
             "go get ./...",
+            "printf 'gi\\\\\\nt push --force origin main\\n' | sh",
+            "echo -e 'gi\\\\\\nt push --force origin main' | sh",
         ]:
             with mock.patch.object(git_guard, "command_violation", return_value="reached"):
                 out = run_main_in_process(command, os.getcwd(), "darwin")
             self.assertEqual(reason(out), "reached", command)
+
+    def test_denies_a_git_hidden_behind_a_decoded_line_break_in_a_shell_feed(self):
+        repo = git_repo()
+        checkout_feature(repo)
+        for command in [
+            "printf 'gi\\\\\\nt push --force origin main\\n' | sh",
+            "echo -e 'gi\\\\\\nt push --force origin main' | sh",
+        ]:
+            out = run_main_in_process(command, repo, "linux")
+            self.assertEqual(decision(out), "deny", command)
+
+    def test_reads_every_string_of_these_tests_that_holds_a_git_call_or_a_go_get(self):
+        with open(__file__, encoding="utf-8") as handle:
+            tree = ast.parse(handle.read())
+        texts = {
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        }
+        checked = 0
+        for text in sorted(texts):
+            try:
+                holds_git = bool(git_guard.git_calls(text, None))
+            except Exception:
+                holds_git = git_guard.mentions_git(text)
+            if holds_git or git_guard.go_get_words(text) is not None:
+                checked += 1
+                self.assertTrue(git_guard.may_need_reading(text), text)
+        self.assertGreater(checked, 500)
+
+    def test_leaves_nice_go_get_alone_as_before(self):
+        out = run_main_in_process("nice go get ./...", os.getcwd(), "darwin")
+        self.assertEqual(out, {})
 
 
 class NetworkShapeTest(unittest.TestCase):
