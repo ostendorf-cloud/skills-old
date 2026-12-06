@@ -59,7 +59,7 @@ The session that talks to the user is the orchestrator. These rules apply to it 
 
 ## Worktrees
 
-- A worktree lives as long as its pull request. Once the pull request is merged or closed, remove the worktree and its branch in the same turn, see `worktree`. Check the merge on the remote before any `git branch -D`.
+- A worktree lives as long as its pull request. Once the pull request is merged or closed, remove the worktree and its branch in the same turn, see `worktree`. Before `git branch -D` on the branch of a merged pull request, check the merge and the head sha on the remote.
 - At the start of a work package, list the worktrees of the repository. One whose branch is merged or gone is removed before new work starts.
 - A worktree with unmerged work and no open pull request is named to the user, never removed.
 - Before the session ends, no worktree of a merged branch is left behind.

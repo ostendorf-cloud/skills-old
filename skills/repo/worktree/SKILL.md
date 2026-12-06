@@ -34,9 +34,10 @@ One checkout, one session, without disturbing a branch another session already h
    request.
    `git branch -d` checks against the local default branch, which can lag the remote. When it
    fails with `not fully merged`, check the merge on the remote first:
-   `gh pr view <number> --json state,mergeCommit`. Only state `MERGED` allows
-   `git branch -D <branch>`. Never `-D` without that check. Check and delete one branch at a
-   time.
+   `gh pr view <number> --json state,mergeCommit,headRefOid`. Allow `git branch -D <branch>` for
+   the branch of a merged pull request only when the state is `MERGED` and
+   `git rev-parse <branch>` equals `headRefOid`. A commit made after the last push would be lost.
+   Check and delete one branch at a time.
    A `could not lock config file .git/config` message on the remove is harmless once
    `git worktree list` no longer shows the path. Prune afterwards.
    A remove that reports an error can leave the entry marked `prunable` while the directory is
