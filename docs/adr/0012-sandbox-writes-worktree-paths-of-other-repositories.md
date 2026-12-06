@@ -63,8 +63,12 @@ Date: 2026-12-06
 - Measured 2026-12-06 after the change was installed (issue 437): a glob entry matches only the
   directory itself, not its children. In a peer repository `touch .git/worktrees` and
   `touch .claude/worktrees` succeed, while `mkdir`, `touch` and `rmdir` of an entry below them
-  fail with `Operation not permitted`. A literal path entry covers its children. The two globs
-  therefore get a `/**` twin each. The settings reference lists `**` as working on macOS. The
-  `/**` entries are not yet measured and need `task install` and a new session.
+  fail with `Operation not permitted`. The two globs therefore get a `/**` twin each. The
+  settings reference lists `**` as working on macOS. The `/**` entries are not yet measured and
+  need `task install` and a new session.
+  - Not measured: that a literal path entry covers its children. It is the usual behaviour.
+  - Not explained by this cause: the wishlist report on issue 437, where `touch` and `rm` of a
+    file inside a stale entry succeeded and only the removal of the entry directory failed. This
+    change may not be the whole fix. Issue 437 stays open until a removal works after the install.
 - The change is live after `task install` and a new session. Issues 380 and 381 stay open until a
   session started outside the repository removes a worktree of another one.
