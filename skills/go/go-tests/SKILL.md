@@ -62,6 +62,16 @@ Procedure and conventions for adding tests to a Go module.
 - The CI test job runs `go test -race -count=1 ./...` too, not only the local step before a
   pull request.
 
+### Sandbox
+
+- A module download that fails with an x509 error means `go build`, `go vet` and `go test` do
+  not run locally. The baseline sandbox traps cover the error.
+- The report says "not run", never "passed". CI is the proof.
+- Read the code under test and its dependencies in the module cache, `~/go/pkg/mod`, and reason
+  through each new test against it. Name each such test as unverified.
+- Prefer a test that calls the unit directly over one that relies on a stricter validator in a
+  library than the code under test.
+
 ### Unit or integration
 
 - Unit by default: the logic is local, dependencies fit a fake, the test runs in milliseconds.
