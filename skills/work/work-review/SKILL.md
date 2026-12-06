@@ -107,8 +107,8 @@ Judge one pushed pull request as a different agent than the one that built it.
   acceptance criterion held only in a comment, fix: edit the issue body.
 - `done` is a real acceptance, only through an independent review. Unsure: `needs human`. A
   round cap, when set, is a floor for a human decision, never a way to wave through work.
-- A `## Verification` section is a claim. The pull request's own CI result for the head decides.
-  Every verdict names the commit CI was green on, in both paths.
+- The head's own CI result decides, not a `## Verification` claim. Every verdict, both paths: first
+  line `Verdict: <verdict>`, second paragraph the full head SHA it covers and the CI result on it.
 - A formal review or a `gh pr comment`, never both, for the same round's verdict. Resolving a
   thread never substitutes for stating whether its finding passed in the new verdict.
 - A "does this write happen" finding is verified by counting the write at its source (reflog entry,
