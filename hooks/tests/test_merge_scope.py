@@ -107,6 +107,21 @@ class MergeScopeTest(unittest.TestCase):
     def test_stays_silent_for_an_rg_pattern_with_g_and_h(self):
         self.assertIsNone(decision(self.run_merge("rg -n 'gh|hg' src")))
 
+    def test_stays_silent_for_a_search_pipeline_without_a_wrapper(self):
+        self.assertIsNone(decision(self.run_merge("grep -rn 'hLogin|gh' src | sort | uniq")))
+
+    def test_asks_for_a_function_that_shadows_a_search_tool(self):
+        self.assert_asks("grep() { ${x}; }; grep '${x}gh' pr")
+        self.assert_asks("function rg { ${x}; }; rg '${x}gh' pr")
+
+    def test_asks_for_a_search_tool_given_by_path(self):
+        self.assert_asks("./grep '${x}gh' pr")
+        self.assert_asks("/tmp/rg '${x}gh' pr")
+
+    def test_asks_for_a_search_tool_piped_into_a_shell_wrapper(self):
+        self.assert_asks("rg --replace '${x}gh' pr src | sh")
+        self.assert_asks("grep '${x}gh' src | bash")
+
     def test_asks_for_a_quoted_script_after_an_interpreter_outside_the_wrappers(self):
         self.assert_asks("awk 'BEGIN{system(g\"h\")}'")
         self.assert_asks("awk -f '${script}gh'")

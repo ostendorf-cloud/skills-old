@@ -249,13 +249,23 @@ def _is_inert_quoted(word: str) -> bool:
 
 
 def _is_search_command(words: list[str]) -> bool:
-    """Whether the part runs a search tool, so a quoted word after it is only a pattern."""
-    if not words or not PLAIN_WORD.match(words[0]):
+    """Whether the part runs a bare search tool, so a quoted word after it is only a pattern."""
+    if not words:
         return False
-    name = words[0].rsplit("/", 1)[-1]
-    if name in SEARCH_TOOLS:
+    if words[0] in SEARCH_TOOLS:
         return True
-    return name == "git" and len(words) > 1 and words[1] == "grep"
+    return words[0] == "git" and len(words) > 1 and words[1] == "grep"
+
+
+def _search_exemption_holds(command: str, parts: list[str]) -> bool:
+    """Whether a search tool name in command can be trusted to mean the real tool.
+
+    It cannot when the command defines a function, which may shadow the name, or when any
+    part holds a shell wrapper, which may run the output of the search as a script.
+    """
+    if re.search(r"\(\s*\)|\bfunction\b", command):
+        return False
+    return not any(_has_wrapper(_common.shell_words(part)) for part in parts)
 
 
 def _has_wrapper(words: list[str]) -> bool:
@@ -263,16 +273,16 @@ def _has_wrapper(words: list[str]) -> bool:
     return any(_strip_quotes(word).rsplit("/", 1)[-1] in WRAPPERS for word in words)
 
 
-def _part_mentions_merge(part: str) -> bool:
+def _part_mentions_merge(part: str, search_exempt: bool = False) -> bool:
     """Whether the command words of one part may run `gh ... merge`.
 
     Looks at the first three shell words only, so a commit message, a title or a search
     pattern further right never counts. A word that is not a plain literal but may expand
     to gh asks, and so does a gh whose next two words are not plain literals. A quoted word
-    stays inert only when the first word of the part is a search tool.
+    stays inert only when search_exempt holds and the first word of the part is a search tool.
     """
     words = _common.shell_words(part)
-    searching = _is_search_command(words)
+    searching = search_exempt and _is_search_command(words)
     for index, word in enumerate(words[:3]):
         plain = bool(PLAIN_WORD.match(word))
         stripped = _strip_quotes(word)
@@ -386,7 +396,8 @@ def mentions_merge(command: str) -> bool:
         words = _common.shell_words(part)[:3]
         if _has_wrapper(words) and MENTIONS_MERGE.search(_strip_quotes(command)):
             return True
-    return any(_part_mentions_merge(part) for part in parts)
+    exempt = _search_exemption_holds(command, parts)
+    return any(_part_mentions_merge(part, exempt) for part in parts)
 
 
 def main() -> int:
