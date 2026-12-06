@@ -1,6 +1,6 @@
 # 0001 Hooks deny or inform, they do not ask
 
-Status: accepted
+Status: accepted, superseded in part by 0010 for the `merge-scope` hook
 Date: 2026-10-20
 
 ## Context
