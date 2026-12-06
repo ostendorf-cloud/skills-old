@@ -237,6 +237,16 @@ def _is_merge_word(word: str) -> bool:
     return stripped == "merge" or stripped.endswith("/merge")
 
 
+def _is_inert_quoted(word: str) -> bool:
+    """Whether word is one quoted span the shell leaves as written, like a search pattern."""
+    if len(word) < 2 or word[0] != word[-1] or word[0] not in "'\"":
+        return False
+    inner = word[1:-1]
+    if word[0] in inner:
+        return False
+    return word[0] == "'" or not any(char in inner for char in "$`")
+
+
 def _part_mentions_merge(part: str) -> bool:
     """Whether the command words of one part may run `gh ... merge`.
 
@@ -257,7 +267,12 @@ def _part_mentions_merge(part: str) -> bool:
                 return True
             if any(_is_merge_word(w) for w in rest):
                 return True
-        elif not plain and expansion and not any(char.isspace() for char in word):
+        elif (
+            not plain
+            and expansion
+            and not any(char.isspace() for char in word)
+            and not _is_inert_quoted(word)
+        ):
             lowered = stripped.lower()
             if ("g" in lowered and "h" in lowered) or any(_is_merge_word(w) for w in rest):
                 return True

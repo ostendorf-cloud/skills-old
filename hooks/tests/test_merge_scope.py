@@ -84,6 +84,18 @@ class MergeScopeTest(unittest.TestCase):
         for command in ("gh pr view 12", "git log --merges", "ls"):
             self.assertIsNone(decision(self.run_merge(command)), command)
 
+    def test_stays_silent_for_a_quoted_search_pattern_with_g_and_h(self):
+        for command in (
+            'grep -n "hLogin\\|hPassword\\|hStart" account/handlers_test.go',
+            "grep -n 'hLogin\\|hPassword' account/handlers_test.go",
+            'rg -n "gh|hg" --glob "*.go"',
+        ):
+            self.assertIsNone(decision(self.run_merge(command)), command)
+
+    def test_asks_for_a_quoted_word_that_expands_to_gh(self):
+        self.assert_asks('"g${x}h" pr merge 12')
+        self.assert_asks("g'h' pr merge 12")
+
     def test_asks_for_a_merge_outside_the_organisation(self):
         out = self.run_merge(f"gh pr merge 12 --repo {OTHER}/tools --merge")
         self.assertEqual(decision(out), "ask")
