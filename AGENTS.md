@@ -28,22 +28,22 @@ baseline already applies here and is not repeated.
 task setup           # mise install
 task check           # every check, one after another: lint:*, test:*, validate
 task --list          # one target per check: lint:*, test:*, validate
-task install         # install this checkout for Claude Code
-task doctor
+task install         # install this checkout for Claude Code, then task doctor
+cd hooks/tests && python3 -m unittest test_<name>   # one hook test file
 ```
 
 - One task target per check and one CI job per target. `check` aggregates the small targets and
   holds no command of its own. CI calls the small targets, never `check`.
+- The full hook suite takes about 4 minutes, run it in the background. Hook tests import
+  `helper`, so run a single file from `hooks/tests`.
 - Workflows: `checks.yaml` runs every check as its own job, `install.yaml` smoke tests the
-  installer, `release.yaml` runs release-me with the release app token, and `renovate.yaml` runs
-  self-hosted Renovate for this repository.
+  installer, `release.yaml` runs release-me, `renovate.yaml` runs self-hosted Renovate.
 
 ## Deviations
 
 - CI calls the small Task targets, with one exception: the `license` job in `checks.yaml` calls
   `ostendorf-cloud/workflows`' `reusable-license.yaml` instead of `task lint:license`. The shared
-  workflow pins addlicense itself, so the check cannot drift with this repository's `mise.toml`.
-  `task lint:license` stays and runs the same tool, flags and files locally.
+  workflow pins addlicense itself. `task lint:license` runs the same tool locally.
 - The `renovate-config` job in `checks.yaml` calls `ostendorf-cloud/workflows`'
   `reusable-renovate-config.yaml`, which pins Renovate itself. `task lint:renovate` runs the same
   two commands locally. The `mise.toml` pin and the shared pin move by hand, on the same major
