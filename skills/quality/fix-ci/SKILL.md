@@ -68,6 +68,7 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
 - `mise x` and `mise exec` provision every pinned tool before running anything, so one tool
   the sandbox cannot fetch blocks every target. They work when every pinned tool is installed.
   Otherwise run the mise-pinned binary directly. `mise which <binary>` prints its path.
+  Both commands are laptop only, the CI profile allows neither.
 - A review cannot run a `task` target that stays blocked after the `HOME` route below. It runs
   the underlying tool of each target directly, for example `markdownlint-cli2` or `swift test`,
   and reads the CI result on the head commit.
@@ -79,7 +80,7 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
 - `--remote-cache-dir` does not help for a git include: task 3.54.0 still writes
   `task-git-repos` under the user cache directory.
 - When `task` cannot run at all, run the commands of the target from `Taskfile.yaml` directly,
-  with the mise-pinned binary, through `mise exec` only when the line above allows it. Report
+  with the mise-pinned binary, through `mise exec` only when every pinned tool is installed. Report
   the target as not run and name the substitute.
 - `go get` runs alone and may move to the background. Wait for its notice.
 - CI is the proof for a target that cannot run locally. The pull request lists it as not run.
