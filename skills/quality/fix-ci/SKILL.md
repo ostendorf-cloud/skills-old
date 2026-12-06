@@ -80,7 +80,7 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
 - `go get` runs alone and may move to the background. Wait for its notice.
 - CI is the proof for a target that cannot run locally. The pull request lists it as not run.
 - A Go module missing from the cache fails with `x509: OSStatus -26276`. Never edit `go.mod` or
-  `go.sum` to match the cache. No session uses an offline `-modfile` until the owner decides.
+  `go.sum` to match the cache. No session uses an offline `-modfile`.
   A package that needs no uncached module still runs. CI proves the rest.
 - Run on macOS with task 3.54.0: `task --list` through the `HOME` route. No target was run
   through it. `HOME` also hides mise trust state, so a target through it fails with a mise
