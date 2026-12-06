@@ -120,6 +120,10 @@ class MergeScopeTest(unittest.TestCase):
         self.assert_asks("rg --replace '${x}gh' pr src")
         self.assert_asks("rg --replace='${x}gh' pr src")
 
+    def test_asks_for_an_rg_replace_flag_written_with_quotes_or_shortened(self):
+        for flag in ("'-r'", '"-r"', "\\-r", "'--replace'", "--repl", "--replac", '"--repl"'):
+            self.assert_asks(f"rg {flag} '${{x}}gh' pr src")
+
     def test_asks_for_a_function_that_shadows_a_search_tool(self):
         self.assert_asks("grep() { ${x}; }; grep '${x}gh' pr")
         self.assert_asks("function rg { ${x}; }; rg '${x}gh' pr")

@@ -249,9 +249,14 @@ def _is_inert_quoted(word: str) -> bool:
 
 
 def _is_replace_flag(word: str) -> bool:
-    """Whether word may be an rg replace flag, which copies pattern text into the output."""
+    """Whether word may be an rg replace flag, which copies pattern text into the output.
+
+    Reads the word as the shell passes it, and counts a shortened long flag.
+    """
+    word = _strip_quotes(word)
     if word.startswith("--"):
-        return word == "--replace" or word.startswith("--replace=")
+        name = word[2:].split("=", 1)[0]
+        return len(name) >= 4 and "replace".startswith(name)
     return word.startswith("-") and "r" in word
 
 
