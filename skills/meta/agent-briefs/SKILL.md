@@ -18,6 +18,13 @@ Give an agent a brief it can act on, and ask for a report that stays short.
 ### Briefs
 
 - Give the agent the plan and the rules it needs, not the full conversation transcript.
+- A brief for an agent that works in a checkout names the absolute worktree path, read back
+  with `git worktree list`. It tells the agent to treat that path as the only working directory.
+- A subagent's shell working directory resets between calls (reported, not verified). The brief
+  tells the agent to use absolute paths and to start each command from the worktree.
+- The harness environment note can name another primary working directory than the brief
+  (reported, not verified). The agent then stops and reports both paths. It never switches
+  silently and never edits in the other directory. The brief says so.
 - A reviewer's brief names the repository, the issue and the pull request, nothing about why
   the change is right. It also names the route chosen, `reviewer` or `reviewer-boundary`, and
   the path or size match behind it.
