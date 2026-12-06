@@ -30,8 +30,13 @@ Date: 2026-12-06
   for a merge is therefore a deny there, and the profile denies the merge anyway. Commands
   that only name `gh` and `merge` in text stay silent, so an unattended run still commits a
   message or opens a pull request titled with "merge".
-- The hook decides on shell structure. It looks at the first three words of each part and at
-  the argument of a shell wrapper, not at the whole text.
+- The hook scans the live text, which masks single quoted text and double quoted text outside
+  `$(...)` and backticks. A standalone `gh`, then `pr`, then `merge` asks wherever it stands,
+  so `sudo`, `nice`, `env`, assignments, substitutions and subshells are covered.
+  A structural check on the first three words adds spellings that hide `gh` in an expansion.
+  A shell or interpreter wrapper is matched on its text with the quoting removed.
+- Remaining limit: a script file, a variable holding the command and an interpreter not in
+  the wrapper list are not seen. `gh` after `=` or inside a path is no command.
 
 ## Consequences
 

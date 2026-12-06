@@ -91,7 +91,7 @@
       "timeout": 30,
       "onFailure": "block",
       "decision": "ask",
-      "description": "A command whose command words are gh, or may expand to gh, in a pr merge, however quoted, escaped or expanded, or a shell wrapper that holds gh and merge. A commit message or title that only names them stays silent. Allows it only for one plain gh pr merge with allowlisted arguments in a listed organisation, no infrastructure repository and no release pull request. Asks for everything else, including an unresolvable repository or label list. No static allow or ask rule exists, and a failure of the hook blocks the call through onFailure. The auto mode classifier is a second line of defence, not the gate. The organisation list defaults to a constant in the hook and is replaced by AGENT_SKILLS_MERGE_ORGANISATIONS in the local overlay."
+      "description": "A command that holds a standalone gh, then pr, then merge in its live text, behind any prefix, assignment, substitution or subshell, or a first word that may expand to gh, or a shell or interpreter wrapper that holds gh and merge. A commit message, a title or a search pattern that only names them stays silent. Allows it only for one plain gh pr merge with allowlisted arguments in a listed organisation, no infrastructure repository and no release pull request. Asks for everything else, including an unresolvable repository or label list. No static allow or ask rule exists, and a failure of the hook blocks the call through onFailure. The auto mode classifier is a second line of defence, not the gate. The organisation list defaults to a constant in the hook and is replaced by AGENT_SKILLS_MERGE_ORGANISATIONS in the local overlay."
     },
     {
       "id": "scratchpad-path",
