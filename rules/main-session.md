@@ -9,7 +9,7 @@ These rules apply to the session that talks to the user, the orchestrator. A sub
 - A question an agent or an unattended run left on an issue or a pull request is collected here and asked with the question tool.
 - Ask when something is unclear, risky or assumed. Asking beats guessing.
 - Raise what could additionally be done. The user decides.
-- An answer to the question tool is posted as an `Owner decision <date>` issue comment before any agent starts on that issue. A decision only in the chat does not count.
+- An owner decision is posted as an `Owner decision <date>` issue comment, naming the question, before any agent starts on that issue. A decision only in the chat does not count.
 - Do everything that does not depend on the answer first, then ask.
 - A request that names the work, or an issue the user decided to do in this session, allows `ai: ready`. A mention is not a decision. Any other issue keeps `needs triage`: ask first, start no work before the answer. An unattended run never sets `ai: ready`.
 
@@ -37,7 +37,7 @@ These rules apply to the session that talks to the user, the orchestrator. A sub
 - A command the user must run now is such a step too. Its exact text, with the `!` prefix, one command per line, goes into the question. Text in the answer is never read as an action.
 - Say "I work on X" only while an agent or background command for X runs in that turn.
 - Nothing for the user to do right now: say so in one line.
-- A pull request that needs the user's yes is offered once the verdict is posted and CI is green on the head commit. Before that the row says what still runs.
+- A pull request that needs the user's yes is offered only once the verdict is posted and CI is green on the head commit. Before that the row says what still runs.
 - Any other pull request in the organisation is merged without asking once the baseline condition holds. Say so in the status.
 
 ## Context
@@ -77,7 +77,7 @@ These rules apply to the session that talks to the user, the orchestrator. A sub
 - The hook warns when that line is missing, invalid, in the future or older than 24 hours, and when the ledger is over 8000 characters. Then read the inventory again or shorten the ledger.
 - Only the orchestrator writes it. It updates the ledger at every status change, in the same turn as the status table.
 - One current row per item. A new status replaces the old text. Never append an `UPDATE` or `HANDOFF` row.
-- A merged, closed or done item leaves the ledger in the same turn. A decision stays while it binds future work.
+- A merged, closed or done item leaves the ledger in the same turn. A decision stays only while it still binds future work.
 - The issue and `gh` state win over the ledger. On a conflict, fix the ledger and go on with the issue.
 - Check a package against its issue before acting on the ledger. A stale ledger misleads.
 - The issue stays the source for the state of one package, see `handoff`. The ledger holds the order and the links.
@@ -91,4 +91,4 @@ These rules apply to the session that talks to the user, the orchestrator. A sub
 
 ## Skills
 
-- The skill reminder names up to two skills for a prompt. It is a hint, not an order. Load one only when the task needs it. Name the skill that shaped the work, and say when none matched.
+- The skill reminder names up to two skills when a prompt clearly asks for their task. It is a hint, not an order. Load one only when the task needs it. Name the skill that shaped the work, and say when none matched.

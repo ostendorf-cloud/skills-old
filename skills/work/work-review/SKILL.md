@@ -102,9 +102,9 @@ Judge one pushed pull request as a different agent than the one that built it.
   repos/<owner>/<repo>/compare/<old>...<new>`. The report names the comparison used.
 - Owner evidence is the issue body or a dated comment on the issue, such as the `Owner decision
   <date>` one of `agent-briefs`, never a handoff note, agent comment or pull request body.
-  A decision not in such a comment counts as not given: a size exception is unverified, never
-  a block. A decision only in a pull request or an ADR is a `Should` finding, fix: record it on
-  the issue. So is a criterion overridden only in a comment, fix: edit the issue body.
+  A decision in neither counts as not given: a size exception is unverified, never a block.
+  A decision only in a pull request or an ADR is a `Should` finding, fix: record it on the
+  issue. So is a criterion overridden only in a comment, fix: edit the issue body.
 - `done` is a real acceptance, only through an independent review. Unsure: `needs human`. A
   round cap, when set, is a floor for a human decision, never a way to wave through work.
 - A `## Verification` section is a claim. The pull request's own CI result for the head decides.

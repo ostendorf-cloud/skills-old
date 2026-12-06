@@ -74,8 +74,8 @@ Take one issue from label to a pushed, reviewable pull request.
 - A brief that says to follow a pattern names its file and symbol, read by this session first.
   A subagent that stops because the pattern is missing did the right thing, see `agent-briefs`.
 - An owner decision given through the question tool is posted as an `Owner decision <date>`
-  issue comment before any agent starts. A brief that relies on it quotes the comment, see
-  `agent-briefs`.
+  issue comment, naming the question, before any agent starts. A brief that relies on it
+  quotes the comment, see `agent-briefs`.
 - A rework round carries the finding list, not the first pass's transcript, into the subagent.
 - `CI=true` means unattended: no questions to the user, only to the issue.
 - After a merge, reread every open pull request that touches the same capped file before
