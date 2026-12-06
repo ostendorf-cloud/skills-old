@@ -1,6 +1,6 @@
 ---
 name: deps
-description: "Triages dependency update pull requests from Renovate or Dependabot, grouped by risk, and merges them with confirmation. Use when dependency pull requests have piled up or a specific dependency needs an upgrade."
+description: "Triages dependency update pull requests from Renovate or Dependabot, grouped by risk, and merges them under the baseline merge rule. Use when dependency pull requests have piled up or a specific dependency needs an upgrade."
 ---
 
 # Dependencies
@@ -19,8 +19,8 @@ Get dependency updates in without turning them into an incident.
    Renovate or Dependabot. Group them: patch, minor, major, security, digest only.
 2. Handle a security advisory first. Check whether the vulnerable code path is actually used
    before calling it urgent, and say which path that is.
-3. For patch and minor updates: confirm the verify command is green, then ask before merging.
-   If it is red, read the failure before assuming the update caused it.
+3. For patch and minor updates: confirm the verify command is green, then merge as the
+   guardrail below says. If it is red, read the failure before assuming the update caused it.
 4. For a major update: read the upstream changelog and migration guide, list the breaking
    changes that affect this repository, adapt the code in the same pull request, run the full
    verify command, then ask before merging. Never merge a major update on a green check alone
@@ -44,7 +44,9 @@ Get dependency updates in without turning them into an incident.
 
 - Select pull requests by author and by the configured `dependencies` label only. Never a human
   author's pull request, whatever label it carries.
-- Merging always needs an explicit yes first, patch included. There is no automatic merge mode.
+- Merging follows the baseline rule: no confirmation in the organisation after an `approve` verdict
+  and green CI on the head SHA, an explicit yes elsewhere, patch included. There is no automatic
+  merge mode.
 - Never resolve a dependency conflict by hand. The lock file is the bot's to regenerate; ask it
   to rebase instead.
 

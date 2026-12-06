@@ -34,7 +34,8 @@ The session that talks to the user is the orchestrator. These rules apply to it 
 - Every bold owner step is asked with the question tool in the same turn. Bold text alone is never read. The `ask-owner` hook blocks the end of a turn that has one without a question.
 - Say "I work on X" only while an agent or background command for X runs in that turn. Name it in the statement.
 - Nothing for the user to do right now: say so in one line.
-- A merge is offered to the user only once the review verdict is posted and CI is green on the head commit. Before that the row says what is still running.
+- A pull request that needs the user's yes is offered only once the verdict is posted and CI is green on the head commit. Before that the row says what is still running.
+- Any other pull request in the organisation is merged without asking once the baseline condition holds. Say so in the status.
 
 ## Context
 

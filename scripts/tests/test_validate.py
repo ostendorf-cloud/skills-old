@@ -576,7 +576,7 @@ class ValidateTestCase(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("unknown onFailure 'deny'", output)
 
-    def test_detects_ask_as_an_unknown_decision(self) -> None:
+    def test_accepts_ask_as_a_hook_decision(self) -> None:
         write(self.root / "hooks" / "ask_hook.py", "# a hook\n")
         write(self.root / "hooks" / "tests" / "test_ask_hook.py", "# a test\n")
         write(
@@ -596,9 +596,32 @@ class ValidateTestCase(unittest.TestCase):
                 }
             ),
         )
+        _, output = run(self.root)
+        self.assertNotIn("unknown decision", output)
+
+    def test_detects_an_unknown_decision(self) -> None:
+        write(self.root / "hooks" / "ask_hook.py", "# a hook\n")
+        write(self.root / "hooks" / "tests" / "test_ask_hook.py", "# a test\n")
+        write(
+            self.root / "hooks" / "hooks.json",
+            json.dumps(
+                {
+                    "version": 1,
+                    "hooks": [
+                        {
+                            "id": "ask-hook",
+                            "script": "ask_hook.py",
+                            "event": "PreToolUse",
+                            "matcher": "",
+                            "decision": "maybe",
+                        }
+                    ],
+                }
+            ),
+        )
         code, output = run(self.root)
         self.assertEqual(code, 1)
-        self.assertIn("unknown decision 'ask'", output)
+        self.assertIn("unknown decision 'maybe'", output)
 
     def test_detects_unknown_key_in_the_repository_config(self) -> None:
         write(

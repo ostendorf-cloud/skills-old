@@ -527,5 +527,20 @@ class MalformedQuotingViolationTest(unittest.TestCase):
         )
 
 
+class AskTest(unittest.TestCase):
+    def test_ask_emits_an_ask_permission_decision(self):
+        import contextlib
+        import io
+        import json
+
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = _common.ask("PreToolUse", "Needs a yes.")
+        output = json.loads(buffer.getvalue())["hookSpecificOutput"]
+        self.assertEqual(code, 0)
+        self.assertEqual(output["permissionDecision"], "ask")
+        self.assertEqual(output["permissionDecisionReason"], "Needs a yes.")
+
+
 if __name__ == "__main__":
     unittest.main()
