@@ -42,6 +42,12 @@ One checkout, one session, without disturbing a branch another session already h
    `git worktree list` no longer shows the path. Prune afterwards.
    A remove that reports an error can leave the entry marked `prunable` while the directory is
    gone. Report that state to the owner, who runs `git worktree prune`.
+   The sandbox protects `.claude/.cc-writes` and the settings paths of the directory the session
+   started in. A session started inside a worktree cannot remove that worktree: the remove
+   stops midway and leaves it half deleted. Remove a worktree from a session started in the main
+   checkout. A worktree created after the session start is not protected, so that session removes
+   it. A half deleted worktree is finished by the owner with `git worktree remove --force <path>`
+   from the main checkout.
 6. List existing worktrees with `git worktree list` and prune one left behind by a merged or
    abandoned branch. A session that ends checks for its own stale worktrees first.
 
