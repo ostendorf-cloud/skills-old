@@ -16,6 +16,15 @@ Date: 2026-12-06
 - Only `merge-scope` asks. It asks for what a prefix rule cannot judge: the repository and the
   labels of a pull request.
 - Every other hook still denies or adds context.
+- The hook fails safe. `gh pr merge` has no `allow` and no `ask` rule in settings. The hook
+  returns `allow` only for one plain `gh pr merge` whose every token is allowlisted and whose
+  repository it verified. It returns `ask` for every other command that mentions a merge.
+- An error, a timeout or an empty answer therefore ends in the normal permission prompt.
+- Documentation read on 2026-12-06. The hooks page: "`allow` skips the permission prompt" and
+  "Deny and ask rules are still evaluated regardless of what the hook returns". The permissions
+  page: "a matching ask rule still prompts even when the hook returned `allow` or `ask`". The
+  hooks page also says a timed out PreToolUse hook "doesn't block the tool call".
+- The CI profile keeps `gh pr merge` in `deny`, which a hook `allow` cannot override.
 
 ## Consequences
 

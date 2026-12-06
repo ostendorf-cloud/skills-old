@@ -66,7 +66,7 @@ Applies to every session, every subagent and every repository. Conventions live 
 - Auto mode, the sandbox and the hooks are the gates. Work within them without asking.
 - Without a prompt: read, edit, lint, test, commit, push to a feature branch, open or ready a pull request, comment, label, review, rerun a workflow, open an issue.
 - Confirm first: cut a release, `apply` infrastructure, delete anything that existed before the session.
-- Confirm first: merge a pull request outside the organisation, a release pull request, or any pull request of the infrastructure repository. The `merge-scope` hook asks.
+- Confirm first: merge a pull request outside the organisation, a release pull request, or any pull request of the infrastructure repository. The `merge-scope` hook asks, and it allows only a plain merge it verified.
 - Merge without confirmation in the organisation when an independent reviewer's verdict comment says `approve` on the full head SHA, CI is green on that SHA and no owner question is open.
 - Never: push to the default branch, force push without `--force-with-lease`, force push to the default branch, `destroy` infrastructure, print a secret, write a secret into a file, log, commit, issue, pull request or message.
 - One exception to the first: the push that creates the default branch on a remote carrying no branch at all.
