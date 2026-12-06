@@ -12,7 +12,11 @@ Date: 2026-12-06
   session start directory and the paths in `sandbox.filesystem.allowWrite`.
 - Measured in the same session: `git worktree add`, `rm -rf` of the worktree directory and
   `git worktree prune` all succeed in a throwaway repository under the scratchpad, which is
-  writable. A stale entry is therefore not the cause. The write scope is.
+  writable. In a writable repository a stale entry is not the problem. Across repositories the
+  write scope is.
+- Issue 380 recorded that `touch` and `rm` inside `.git/worktrees` succeeded and only the removal
+  of the entry directory failed. Issue 381 suspects `.claude/.cc-writes`. Neither denied path is
+  named. This change may not fix those recordings.
 - `git worktree` already sits in the `allow` list, so the permission rules do not block it.
 - 90 linked worktrees exist in 18 repositories under `~/Code` at the time of writing.
 
@@ -38,10 +42,16 @@ Date: 2026-12-06
 
 ## Consequences
 
-- A session can now read and change the worktree checkouts and the worktree metadata of every
-  repository under that layout, not only its own. A worktree checkout holds source files, so an
-  agent could edit a file in another repository's worktree. Branch refs, config and hooks of
-  those repositories stay outside the scope.
+- A session can now write the worktree checkouts and the worktree metadata of every repository
+  under that layout, not only its own.
+- A worktree checkout holds source files and its own `.claude` directory with settings, hooks,
+  skills and instruction files. `.git/worktrees/<name>` holds the per worktree git metadata. A
+  session in one repository could plant files there that git, or an agent session started in
+  that worktree, loads later.
+- Removing a worktree needs write access to the same paths, so no deny entry can close this
+  without blocking the removal. The scope is accepted or the entries are dropped.
+- Branch refs, the shared git config and the shared hooks directory of those repositories stay
+  outside the scope.
 - `git branch -d` of a branch in another repository writes below `.git/refs` and `.git/logs`.
   That is not covered. The branch of a removed worktree stays until a session in that repository
   or the owner deletes it.
