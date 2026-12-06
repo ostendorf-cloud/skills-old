@@ -282,7 +282,7 @@ TRIGGERS = (
     ),
     (
         "playwright",
-        r"\b(playwright|headless browser (fails?|crash\w*|cannot launch))\b",
+        r"\b(playwright|headless browser (fail(s|ed|ing)?|crash\w*|cannot launch))\b",
     ),
     (
         "agent-briefs",
