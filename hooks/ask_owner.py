@@ -44,8 +44,8 @@ INJECTED_PREFIXES = ("<task-notification>", "<system-reminder>", "<local-command
 
 REASON = (
     "An owner step stands as bold text with the marker For you now and this turn made no "
-    "question tool call. The user reads only the question tool. Ask every bold owner step with the question "
-    "tool in this turn, then end the turn."
+    "question tool call. The user reads only the question tool. Ask every bold owner step "
+    "with the question tool in this turn, then end the turn."
 )
 
 
