@@ -13,9 +13,9 @@ Judge one pushed pull request as a different agent than the one that built it.
 
 ## When to use
 
-- An issue carries `ai: review requested` and its pull request is open.
-- Loading this skill starts no review. It needs the repository, issue and pull request, read
-  from the tracker or asked, else no agent starts. The Independence path list picks the role.
+- An issue carries `ai: review requested` or `ai: ready` and its pull request is open.
+- Any other state: the reviewer reports it and moves no label.
+- Loading starts no review. Without repository, issue and pull request, read or asked, none starts.
 
 ## Independence
 
