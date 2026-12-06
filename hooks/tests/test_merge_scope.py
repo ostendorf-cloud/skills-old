@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 from helper import HOOKS_DIR, bash_payload, decision, reason, run_hook
 
@@ -79,7 +80,7 @@ class MergeScopeTest(unittest.TestCase):
         self.assert_allows("gh pr merge 12 --merge")
 
     def test_stays_silent_for_a_command_that_is_no_merge(self):
-        for command in ("gh pr view 12", "git commit -m 'note on gh pr merge'", "ls"):
+        for command in ("gh pr view 12", "git log --merges", "ls"):
             self.assertIsNone(decision(self.run_merge(command)), command)
 
     def test_asks_for_a_merge_outside_the_organisation(self):
@@ -197,6 +198,55 @@ class MergeScopeTest(unittest.TestCase):
 
     def test_asks_for_a_wrapped_gh(self):
         self.assert_asks(f"sudo gh pr merge 12 --repo {ORG}/tools")
+
+    def test_asks_for_a_quoted_gh(self):
+        self.assert_asks(f'"gh" pr merge 12 --repo {ORG}/tools')
+
+    def test_asks_for_a_gh_split_by_quotes(self):
+        self.assert_asks(f"g'h' pr merge 12 --repo {ORG}/tools")
+
+    def test_asks_for_a_quoted_merge_subcommand(self):
+        self.assert_asks(f"gh pr 'merge' 12 --repo {ORG}/tools")
+
+    def test_asks_for_a_merge_split_by_quotes(self):
+        self.assert_asks(f'gh pr m"erge" 12 --repo {ORG}/tools')
+
+    def test_asks_for_a_merge_with_a_backslash(self):
+        self.assert_asks(f"gh pr mer\\ge 12 --repo {ORG}/tools")
+
+    def test_asks_for_a_merge_inside_bash_c(self):
+        self.assert_asks(f"bash -c 'gh pr merge 12 --repo {ORG}/tools'")
+
+    def test_asks_for_a_merge_piped_into_a_shell(self):
+        self.assert_asks(f"echo 'gh pr merge 12 --repo {ORG}/tools' | sh")
+
+    def test_asks_for_a_merge_inside_eval(self):
+        self.assert_asks(f'eval "gh pr merge 12 --repo {ORG}/tools"')
+
+    def test_asks_for_a_merge_through_xargs(self):
+        self.assert_asks(f"echo 12 | xargs gh pr merge --repo {ORG}/tools")
+
+    def test_asks_when_the_check_raises_after_the_command_is_read(self):
+        import contextlib
+        import io
+        import json
+
+        import merge_scope
+
+        def fail(command, cwd):
+            raise RuntimeError("boom")
+
+        buffer = io.StringIO()
+        payload = bash_payload(f"gh pr merge 12 --repo {ORG}/tools", self.tmp.name)
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(contextlib.redirect_stdout(buffer))
+            stack.enter_context(unittest.mock.patch.object(merge_scope, "ask_reason", fail))
+            stack.enter_context(
+                unittest.mock.patch.object(merge_scope._common, "read_payload", lambda: payload)
+            )
+            merge_scope.main()
+        output = json.loads(buffer.getvalue())
+        self.assertEqual(decision(output), "ask")
 
 
 if __name__ == "__main__":

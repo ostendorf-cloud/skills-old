@@ -5,8 +5,13 @@
 
 The hook allows a merge only when it verifies the safe case, and asks for every other
 command that mentions a merge. It stays silent for a command that is no merge at all.
-`gh pr merge` has no static allow or ask rule in settings. A hook that errors, times out or
-prints `{}` therefore ends in the normal permission prompt.
+`gh pr merge` has no static allow or ask rule in settings. A failure of the hook, a crash
+or a timeout, blocks the call through `onFailure: block` in the manifest. An exception after
+the command is read asks. The auto mode classifier is a second line of defence, not the gate.
+
+A command mentions a merge when `gh` and `merge` appear in its text with the quote characters
+and backslashes removed, or outside quotes. So `g'h' pr merge` and `bash -c '...'` count.
+Any mention that is not a plain allowlisted merge asks, a shell wrapper included.
 
 The safe case is an allowlist, not a blocklist. The command is exactly one part. It starts
 with the literal tokens `gh pr merge`. Every later token is one of: one selector (number,
@@ -89,7 +94,7 @@ def parse_merge(command: str) -> Optional[tuple[Optional[str], Optional[str]]]:
         tokens = shlex.split(command)
     except ValueError:
         return None
-    if tokens[:3] != ["gh", "pr", "merge"]:
+    if tokens[:3] != ["gh", "pr", "merge"] or command.split()[:3] != ["gh", "pr", "merge"]:
         return None
 
     selector: Optional[str] = None
@@ -215,17 +220,28 @@ def ask_reason(command: str, cwd: Optional[str]) -> Optional[str]:
     return None
 
 
+def mentions_merge(command: str) -> bool:
+    """Whether command may run a merge, however its words are quoted or escaped."""
+    unquoted = re.sub(r"['\"\\]", "", command)
+    return bool(
+        MENTIONS_MERGE.search(_common.mask_quoted(command)) or MENTIONS_MERGE.search(unquoted)
+    )
+
+
 def main() -> int:
     payload = _common.read_payload()
     command = (payload.get("tool_input") or {}).get("command") or ""
-    if not MENTIONS_MERGE.search(_common.mask_quoted(command)):
+    if not mentions_merge(command):
         return _common.emit_empty()
-    cwd = payload.get("cwd") or None
-
-    reason = ask_reason(command, cwd)
-    if reason:
-        return _common.ask(EVENT, f"{reason} A merge here needs an explicit yes from the user.")
-    return _common.allow(EVENT, "Merge inside the organisation, no release or infrastructure.")
+    try:
+        reason = ask_reason(command, payload.get("cwd") or None)
+        if not reason:
+            return _common.allow(
+                EVENT, "Merge inside the organisation, no release or infrastructure."
+            )
+    except Exception:
+        reason = "The merge check failed."
+    return _common.ask(EVENT, f"{reason} A merge here needs an explicit yes from the user.")
 
 
 if __name__ == "__main__":
