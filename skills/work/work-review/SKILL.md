@@ -47,29 +47,29 @@ Judge one pushed pull request as a different agent than the one that built it.
    need a human. Formatting, naming taste and wording belong to the linters and are no finding.
    Check `Closes #N` in the body and commit messages against the acceptance criteria, open owner
    decisions and named follow-ups, a reopened issue included. A mismatch is a `Should` finding.
-7. Decide the verdict: `approve`, `changes requested`, `needs human` or `blocked`. Nits alone are
-   `approve`, named in the verdict for the orchestrator to fix in the same pull request or drop.
-   A sound change conflicting with Out of scope is `needs human`, unless owner evidence accepts it.
+7. Decide the verdict: `approve`, `changes requested`, `needs human` or `blocked`; nits alone
+   are `approve`, named in the verdict for the orchestrator to fix in the same pull request or
+   drop. A sound change that conflicts with the issue's Out of scope is `needs human`, unless
+   owner evidence on the issue accepts it, see Guardrails.
 8. For every open thread from step 3, decide whether its finding is fixed. Resolve the fixed
    ones, one GraphQL `resolveReviewThread` mutation each, before the new verdict. A finding that
    still stands keeps its thread open and is restated in this round's verdict, not a second one.
-9. The author differs from this review's identity, or config `review.token` names an
-   environment variable holding such a reviewer's token: post a formal review, `POST
-   /repos/{owner}/{repo}/pulls/{number}/reviews` via `gh api`: `event` from the verdict,
-   `commit_id` the full 40 character head SHA (a short SHA fails with 422), `body`,
-   `comments` one per finding `{path, line, side: "RIGHT", body: "<Blocker|Should|Nit>: <problem
-   and fix>"}`. This is the verdict.
+9. The author differs from this review's identity, or `review.token` names a variable holding
+   a reviewer's token: post a formal review, `POST /repos/{owner}/{repo}/pulls/{number}/reviews`
+   via `gh api`: `event` from the verdict, `commit_id` the full 40 character head SHA (a short
+   SHA fails with 422), `body`, `comments` one per finding `{path, line, side: "RIGHT", body:
+   "<Blocker|Should|Nit>: <problem and fix>"}`. This is the verdict.
 10. Config `review.token` unset, or the author is this review's own identity: GitHub refuses the
-    review call. The comment route is normal for a single account. Post with `gh pr comment`:
-    first line `Verdict: <verdict>`, then findings grouped `Blocker`, `Should`, `Nit`, each with
-    file, line and a concrete fix. Name the route in the report. No linked issue: this route only,
-    no label move, no `gh pr ready`. The session decides.
+    review call. Post with `gh pr comment`: first line `Verdict: <verdict>`, then findings
+    grouped `Blocker`, `Should`, `Nit`, each with file, line and a fix. Report the route. No
+    linked issue: this route only, no label move, no `gh pr ready`, the session decides.
 11. A finding's line outside every diff hunk: anchor the comment at the nearest changed line in
     that file and name the real location in its body. None there: use the top level body.
-12. Verdict approve, independent: the pull request closes its issue by default. Whoever moves
-    the label to `done` also runs `gh pr ready`. A brief keeping the routing with the orchestrator
-    means the reviewer runs neither, and the report says so. `Part of #N` in the body leaves the
-    issue open: label `ready` when agent work is left, else `needs human`, and comment what is left.
+12. Verdict approve, independent per Independence: mark the pull request ready (`gh pr ready`).
+    It closes its issue by default: move the label to `done`. Whoever moves the label also runs
+    `gh pr ready`. A brief that keeps the routing with the orchestrator means the reviewer runs
+    neither, and the report names that. A body saying `Part of #N` leaves the issue open: label
+    `ready` when agent work is left, else `needs human`, and comment what is left.
 13. Approve, not independent: as step 15, `needs human`. The report names approve as the judgment.
 14. Verdict changes requested or blocked: move the label to `changes requested` or `blocked`,
     never undo `ready`, and end the verdict with a line that names the `implement` skill as the
@@ -100,11 +100,11 @@ Judge one pushed pull request as a different agent than the one that built it.
   worktree path and puts the result in the brief: a fresh clone lacks an unreachable old sha.
   Present: `git range-diff <base>..<old> <base>..<new>` in that worktree. Else `gh api
   repos/<owner>/<repo>/compare/<old>...<new>`. The report names the comparison used.
-- Owner evidence is the issue body or a dated comment, such as the `Owner decision <date>` one
-  of `agent-briefs`, never a handoff note, agent comment or pull request body. Without it a size
-  exception is unverified, never a block. A decision found only in a pull request or an ADR is
-  a `Should` finding, fix: record it on the issue. One that overrides an acceptance criterion
-  is recorded in the issue body. Whether it is right is not judged.
+- Owner evidence is the issue body or a dated comment on the issue, such as the `Owner decision
+  <date>` one of `agent-briefs`, never a handoff note, agent comment or pull request body.
+  Without it a size exception is unverified, never a block. A decision found only in a pull
+  request or an ADR is a `Should` finding, fix: record it on the issue. So is an override of an
+  acceptance criterion held only in a comment, fix: edit the issue body.
 - `done` is a real acceptance, only through an independent review. Unsure: `needs human`. A
   round cap, when set, is a floor for a human decision, never a way to wave through work.
 - A `## Verification` section is a claim. The pull request's own CI result for the head decides.
