@@ -1,6 +1,6 @@
 # 0010 One hook asks before a merge outside its scope
 
-Status: accepted, supersedes 0001 in part
+Status: accepted, supersedes 0001 in part, amended by 0011 for hooks that allow
 Date: 2026-12-06
 
 ## Context
@@ -15,7 +15,7 @@ Date: 2026-12-06
 - A hook may return `ask` when its manifest entry has `"decision": "ask"`.
 - Only `merge-scope` asks. It asks for what a prefix rule cannot judge: the repository and the
   labels of a pull request.
-- Every other hook still denies or adds context.
+- Every other hook denies, adds context or, per 0011, allows.
 - The hook fails safe. `gh pr merge` has no `allow` and no `ask` rule in settings. The hook
   returns `allow` only for one plain `gh pr merge` whose every token is allowlisted and whose
   repository it verified. It returns `ask` for every other command that may run a merge.
