@@ -95,6 +95,8 @@ PHRASES = {
         "set up playwright",
         "playwright install fails",
         "the headless browser crashes",
+        "the headless browser failed",
+        "the headless browser failing in CI",
     ),
     "website-conventions": (
         "new website",
@@ -605,6 +607,8 @@ class SkillReminderTest(unittest.TestCase):
             "set up playwright for the previews",
             "playwright install fails in the sandbox",
             "the headless browser crashes on launch",
+            "the headless browser failed to start",
+            "the headless browser failing in CI again",
         ]
         for prompt in cases:
             self.assertIn("playwright", skill_reminder.matches(prompt), prompt)
