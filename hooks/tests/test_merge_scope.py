@@ -304,8 +304,10 @@ class MergeScopeTest(unittest.TestCase):
         commands = (
             "S=/tmp/scratch; export HELM_PLUGINS=$S/plugins; helm unittest charts/app",
             "G=$(go env GOMODCACHE)/github.com/acme/govue@v0.15.0/api; ls $G",
-            "cd /work/app && E=$(go env GOMODCACHE)/github.com/acme/lib@v0.1.0; grep -n Err $E/errors.go",
-            'cd /work/app && G=$(go env GOMODCACHE)/github.com/acme/govue@v0.15.0/api; grep -n "^func " $G/api.go | head -60',
+            "cd /work/app && E=$(go env GOMODCACHE)/github.com/acme/lib@v0.1.0; "
+            "grep -n Err $E/errors.go",
+            "cd /work/app && G=$(go env GOMODCACHE)/github.com/acme/govue@v0.15.0/api; "
+            'grep -n "^func " $G/api.go | head -60',
         )
         for command in commands:
             with self.subTest(command=command):
