@@ -269,6 +269,40 @@ class LedgerContextTest(unittest.TestCase):
         self.assertIn("Nested stream.", text)
         self.assertNotIn("Ship the ledger.", text)
 
+    def git_repo(self, fixture: Fixture, track: bool) -> None:
+        """Make the start directory a throwaway repository, with the ledger committed or not."""
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
+        commit = ["-c", "commit.gpgsign=false", "commit", "-q", "-m", "init"]
+        steps = [["init", "-q"]]
+        if track:
+            steps += [["add", ".ledger"], commit]
+        else:
+            write(os.path.join(fixture.start, "README.md"), "x\n")
+            steps += [["add", "README.md"], commit]
+        for step in steps:
+            subprocess.run(git + step, cwd=fixture.start, check=True, capture_output=True)
+
+    def test_skips_a_ledger_that_git_tracks(self):
+        fixture = Fixture().with_ledger()
+        self.git_repo(fixture, track=True)
+        self.assert_empty(fixture)
+
+    def test_reads_an_untracked_ledger_inside_a_repository(self):
+        fixture = Fixture().with_ledger()
+        self.git_repo(fixture, track=False)
+        self.assertIn("Ship the ledger.", self.ctx(fixture))
+
+    def test_reads_the_ledger_when_git_fails(self):
+        fixture = Fixture().with_ledger()
+        self.git_repo(fixture, track=True)
+        self.assertIn("Ship the ledger.", self.ctx(fixture, env={"PATH": ""}))
+
+    def test_reads_a_tracked_ledger_when_the_env_dir_is_set(self):
+        fixture = Fixture().with_ledger()
+        self.git_repo(fixture, track=True)
+        text = self.ctx(fixture, env={"AGENT_SKILLS_LEDGER_DIR": fixture.ledger})
+        self.assertIn("Ship the ledger.", text)
+
     def test_ignores_a_ledger_that_is_a_file(self):
         fixture = Fixture()
         write(fixture.ledger, "not a directory\n")

@@ -144,7 +144,7 @@
       "matcher": "",
       "timeout": 10,
       "decision": "context",
-      "description": "Adds the ledger of the current workstream, .ledger/<stream>.md, on every session start, resume, clear and compact. Warns when the Inventory section has no `Inventory read:` date, when the line holds an invalid value, when the date is older than 24 hours or in the future, and when the ledger is over its size limit. The directory is AGENT_SKILLS_LEDGER_DIR or the .ledger in the working directory, parents are not searched. Adds nothing when there is no ledger. Nothing for a subagent."
+      "description": "Adds the ledger of the current workstream, .ledger/<stream>.md, on every session start, resume, clear and compact. Warns when the Inventory section has no `Inventory read:` date, when the line holds an invalid value, when the date is older than 24 hours or in the future, and when the ledger is over its size limit. The directory is AGENT_SKILLS_LEDGER_DIR or the .ledger in the working directory, parents are not searched. A .ledger that git tracks is ignored. Adds nothing when there is no ledger. Nothing for a subagent."
     },
     {
       "id": "context-size",

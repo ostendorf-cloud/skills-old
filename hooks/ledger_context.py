@@ -7,9 +7,11 @@ The ledger is one Markdown file per workstream in the session start directory:
 <start dir>/.ledger/<stream>.md. See the Ledger section of rules/main-session.md.
 
 The ledger directory comes from AGENT_SKILLS_LEDGER_DIR when set. Otherwise it is the
-`.ledger` directory in the session's cwd. The hook never searches parent directories and
-does not check for a repository. Files that resolve outside the ledger directory,
-for example through a symlink, are ignored. It never guesses a path that does not exist.
+`.ledger` directory in the session's cwd. The hook never searches parent directories.
+A `.ledger` with files that `git ls-files` lists is repository content, for example from a
+cloned third party repository, and is ignored. A git failure counts as untracked.
+Files that resolve outside the ledger directory, for example through a symlink, are ignored.
+It never guesses a path that does not exist.
 
 The stream comes from AGENT_SKILLS_STREAM when set. Otherwise it is the first line of
 the file `<ledger dir>/current`. A stream name holds letters, digits, dot, dash and
@@ -34,6 +36,7 @@ payload with a non empty agent_id, which marks a subagent, and any unexpected er
 import datetime
 import os
 import re
+import subprocess
 import sys
 from typing import Optional
 
@@ -89,12 +92,29 @@ WARN_SIZE = (
 
 def ledger_dir(cwd: str) -> Optional[str]:
     """The ledger directory: the environment variable, else `.ledger` in cwd when it is a
-    directory. Parent directories are never searched and cwd may be a repository."""
+    directory that git does not track. Parent directories are never searched."""
     configured = os.environ.get(ENV_DIR, "").strip()
     if configured:
         return configured if os.path.isdir(configured) else None
     candidate = os.path.join(cwd, LEDGER_DIRNAME)
-    return candidate if os.path.isdir(candidate) else None
+    if not os.path.isdir(candidate) or git_tracks(cwd):
+        return None
+    return candidate
+
+
+def git_tracks(cwd: str) -> bool:
+    """True when git tracks a file below `.ledger` in cwd. Any failure counts as untracked."""
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "--", LEDGER_DIRNAME],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+    return result.returncode == 0 and bool(result.stdout.strip())
 
 
 def inside(directory: str, path: str) -> bool:
