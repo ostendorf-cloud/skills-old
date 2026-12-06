@@ -59,6 +59,8 @@ Applies to every session, every subagent and every repository. Conventions live 
   - `diff <(...) <(...)` fails on blocked `/dev/fd` and reports a false difference. Compare `git rev-parse <rev>:<path>` hashes.
   - `grep -rc` summed gives zero. Use `grep -rho` and count lines.
   - `git fetch`, `git pull` and `git push` fail with a host key error behind a pipe, redirection, chain, `-C` or `cd`. Run each alone.
+  - `gh` chained with `;`, `&&` or a pipe is denied. Run it as the only command of its call.
+  - `gh pr checks --watch` exits 1 while checks are pending and reads as a failure. Read `--json name,bucket`, or wait with `gh run watch <run-id>`, which exits 0 on completion.
   - `task check` and `mise x` limits in a sandbox: see `fix-ci`.
 
 ## Autonomy and safety
