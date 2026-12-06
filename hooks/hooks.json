@@ -94,6 +94,15 @@
       "description": "A command that holds a standalone gh, then pr, then merge in its live text, behind any prefix, assignment, substitution or subshell, or a first word that may expand to gh, or a shell or interpreter wrapper that holds gh and merge. A commit message, a title or a search pattern that only names them stays silent. Allows it only for one plain gh pr merge with allowlisted arguments in a listed organisation, no infrastructure repository and no release pull request. Asks for everything else, including an unresolvable repository or label list. No static allow or ask rule exists, and a failure of the hook blocks the call through onFailure. The auto mode classifier is a second line of defence, not the gate. The organisation list defaults to a constant in the hook and is replaced by AGENT_SKILLS_MERGE_ORGANISATIONS in the local overlay."
     },
     {
+      "id": "worktree-rebase",
+      "script": "worktree_rebase.py",
+      "event": "PreToolUse",
+      "matcher": "Bash",
+      "timeout": 10,
+      "decision": "allow",
+      "description": "Allows git rebase origin/main, git rebase --signoff origin/main and git reset --hard, each as the whole command, only in a linked worktree under .claude/worktrees on a branch that is not the default branch. Denies the two exact rebase forms on the default branch in any checkout, and on any branch outside a linked worktree under .claude/worktrees. Never denies git reset --hard. Silent everywhere else, so the existing rules decide."
+    },
+    {
       "id": "scratchpad-path",
       "script": "scratchpad_path.py",
       "event": "PreToolUse",

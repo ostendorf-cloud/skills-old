@@ -90,6 +90,15 @@ How branches, commits, pull requests and history stay consistent and reversible.
   `git -C <worktree path> push origin <branch>`, alone in the call.
 - The path is a registered worktree under `.claude/worktrees/`. The branch is not the default
   branch.
+- An agent in the worktree rebases its own branch with `git rebase origin/<default>` or `git
+  rebase --signoff origin/<default>`, and `git rebase --abort` drops a failed attempt.
+  `git reset --hard` discards working tree changes only. Each stands alone in the call, without
+  arguments or chaining. The `worktree-rebase` hook allows the rebase and the reset, only in a
+  linked worktree under `.claude/worktrees` on a branch other than the default. It denies the
+  two exact rebase forms on the default branch and in any checkout outside those worktrees,
+  the main checkout included. Elsewhere the existing rules decide.
+- The agent never pushes. The orchestrator force pushes the rebased branch with
+  `--force-with-lease`.
 - Remove the worktree and delete the branch once its pull request merges.
 
 ## Guardrails

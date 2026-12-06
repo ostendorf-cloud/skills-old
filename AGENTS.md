@@ -117,12 +117,12 @@ task doctor
 
 - Standard library only. Python 3.9 compatible. Exit 0 always, decisions go through the JSON
   protocol on stdout.
-- A hook denies, adds context or blocks a `Stop`. It asks only when the manifest says so, and only
+- A hook denies, adds context or blocks a `Stop`. It allows only when it verified one narrow safe
+  case, and its manifest `decision` is `allow`. It asks only when the manifest says so, and only
   for a command with no static `allow` rule, and its manifest entry sets `onFailure: block`.
 - A deny names the rule and what to do instead in one or two sentences.
 - Unparseable input or an internal error prints `{}` and exits 0. A hook never blocks by accident.
-- Match on the command text after splitting on `&&`, `||`, `;` and `|`. A deny applies when any
-  part matches.
+- Match on the command text after splitting on `&&`, `||`, `;` and `|`. Any matching part denies.
 - Tests feed a payload on stdin and assert the decision. Test names state the behaviour:
   `test_denies_push_to_default_branch`. Fixture commands look real. No network, no git
   repository unless the hook needs one, then a temporary one.
