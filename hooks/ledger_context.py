@@ -3,14 +3,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """SessionStart hook. Adds the ledger of the current workstream as context.
 
-The ledger is one Markdown file per workstream, outside every repository:
-<org folder>/.ledger/<stream>.md. See the Ledger section of rules/main-session.md.
+The ledger is one Markdown file per workstream in the session start directory:
+<start dir>/.ledger/<stream>.md. See the Ledger section of rules/main-session.md.
 
-The ledger directory comes from AGENT_SKILLS_LEDGER_DIR when set. Otherwise the hook
-walks up from the session's cwd and takes the nearest `.ledger` directory above the
-outermost directory that holds a `.git` file or directory. A `.ledger` inside a repository
-is repository content and is ignored. Files that resolve outside the ledger directory,
-for example through a symlink, are ignored too. It never guesses a path that does not exist.
+The ledger directory comes from AGENT_SKILLS_LEDGER_DIR when set. Otherwise it is the
+`.ledger` directory in the session start directory: CLAUDE_PROJECT_DIR when it names a
+directory, else the payload cwd, which follows a `cd`. The hook never searches parent directories.
+A `.ledger` with files that `git ls-files` lists is repository content, for example from a
+cloned third party repository, and is ignored. A git failure counts as untracked.
+Files that resolve outside the ledger directory, for example through a symlink, are ignored.
+It never guesses a path that does not exist.
 
 The stream comes from AGENT_SKILLS_STREAM when set. Otherwise it is the first line of
 the file `<ledger dir>/current`. A stream name holds letters, digits, dot, dash and
@@ -35,6 +37,7 @@ payload with a non empty agent_id, which marks a subagent, and any unexpected er
 import datetime
 import os
 import re
+import subprocess
 import sys
 from typing import Optional
 
@@ -44,6 +47,7 @@ import _common  # noqa: E402
 EVENT_START = "SessionStart"
 ENV_DIR = "AGENT_SKILLS_LEDGER_DIR"
 ENV_STREAM = "AGENT_SKILLS_STREAM"
+ENV_PROJECT = "CLAUDE_PROJECT_DIR"
 LEDGER_DIRNAME = ".ledger"
 CURRENT_NAME = "current"
 STREAM_NAME = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
@@ -89,33 +93,30 @@ WARN_SIZE = (
 
 
 def ledger_dir(cwd: str) -> Optional[str]:
-    """The ledger directory: the environment variable, else the nearest `.ledger` that sits
-    above every repository on the way up from cwd.
-
-    The ledger lives outside every repository, so a `.ledger` inside one is repository
-    content and is never read. A worktree can sit inside its main checkout, so the search
-    only starts above the outermost directory that holds a `.git` file or directory.
-    """
+    """The ledger directory: the environment variable, else `.ledger` in cwd when it is a
+    directory that git does not track. Parent directories are never searched."""
     configured = os.environ.get(ENV_DIR, "").strip()
     if configured:
         return configured if os.path.isdir(configured) else None
-    chain = []
-    current = os.path.realpath(cwd)
-    while True:
-        chain.append(current)
-        parent = os.path.dirname(current)
-        if parent == current:
-            break
-        current = parent
-    outermost = -1
-    for index, directory in enumerate(chain):
-        if os.path.lexists(os.path.join(directory, ".git")):
-            outermost = index
-    for directory in chain[outermost + 1 :]:
-        candidate = os.path.join(directory, LEDGER_DIRNAME)
-        if os.path.isdir(candidate):
-            return candidate
-    return None
+    candidate = os.path.join(cwd, LEDGER_DIRNAME)
+    if not os.path.isdir(candidate) or git_tracks(cwd):
+        return None
+    return candidate
+
+
+def git_tracks(cwd: str) -> bool:
+    """True when git tracks a file below `.ledger` in cwd. Any failure counts as untracked."""
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "--", LEDGER_DIRNAME],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+    return result.returncode == 0 and bool(result.stdout.strip())
 
 
 def inside(directory: str, path: str) -> bool:
@@ -218,11 +219,20 @@ def build(cwd: str, now: Optional[datetime.datetime] = None) -> Optional[str]:
     return HEADER.format(path=path) + notice + text
 
 
+def start_dir(payload: dict) -> str:
+    """The session start directory: CLAUDE_PROJECT_DIR when it names a directory, else the
+    payload cwd, else the process cwd. The payload cwd follows a `cd`, the variable does not."""
+    project = os.environ.get(ENV_PROJECT, "").strip()
+    if project and os.path.isdir(project):
+        return project
+    return payload.get("cwd") or os.getcwd()
+
+
 def main() -> int:
     payload = _common.read_payload()
     if payload.get("hook_event_name") != EVENT_START or payload.get("agent_id"):
         return _common.emit_empty()
-    message = build(payload.get("cwd") or os.getcwd())
+    message = build(start_dir(payload))
     if not message:
         return _common.emit_empty()
     return _common.context(EVENT_START, message)

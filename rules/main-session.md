@@ -65,8 +65,9 @@ The session that talks to the user is the orchestrator. These rules apply to it 
 
 ## Ledger
 
-- The state of a workstream lives in one file per stream: `<org folder>/.ledger/<stream>.md`. It sits outside every repository. No secret goes into it.
-- The `ledger-context` hook loads it at session start and after compaction. It finds the folder through `AGENT_SKILLS_LEDGER_DIR` or the nearest `.ledger` above every repository on the way up from the working directory. A `.ledger` inside a repository is ignored. It finds the stream through `AGENT_SKILLS_STREAM` or the first line of `.ledger/current`.
+- The state of a workstream lives in one file per stream: `<session start directory>/.ledger/<stream>.md`. Each session start directory has its own ledger. No secret goes into it.
+- Every repository used as a session root lists `.ledger/` in its `.gitignore`.
+- The `ledger-context` hook loads it at session start and after compaction. It finds the folder through `AGENT_SKILLS_LEDGER_DIR` or the `.ledger` in the session start directory. It never searches parent directories. It ignores a `.ledger` that git tracks. It finds the stream through `AGENT_SKILLS_STREAM` or the first line of `.ledger/current`.
 - Fields: goal, order of packages, decisions with date, inventory. Per package: repository, issue, pull request, agent, status, next step.
 - The section `## Inventory` has one row per open item with an action, one `no action` line per repository for the rest, and the line `Inventory read: YYYY-MM-DD`. The date is UTC. A time `HH:MM` may follow after a space, also UTC.
 - The hook warns when that line is missing, invalid, in the future or older than 24 hours, and when the ledger is over 8000 characters. A warning means: read the inventory again, or shorten the ledger.
