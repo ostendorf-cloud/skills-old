@@ -45,8 +45,9 @@ Give an agent a brief it can act on, and ask for a report that stays short.
 - An agent that finds a stated precondition false stops and reports it. It does not reconstruct
   what is missing. An unattended agent records it on the issue and stops that task. That stop is
   the correct outcome, also for a pattern that does not exist, never a failure of the agent.
-- A brief with a verify command that runs long, such as a suite of minutes, says to run it in
-  the background and report when it ends.
+- A brief for a verify command that runs long, such as a suite of minutes, tells the
+  implementer to run only the targeted checks. The report names the full command as not run.
+  The orchestrator or CI runs it.
 - A commit subject written into a brief is counted first and has at most 72 characters. Or the
   brief gives the type, scope and intent and leaves the exact subject to the implementer.
 

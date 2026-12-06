@@ -28,16 +28,16 @@ baseline already applies here and is not repeated.
 task setup           # mise install
 task check           # every check, one after another: lint:*, test:*, validate
 task --list          # one target per check: lint:*, test:*, validate
-task install         # install this checkout for Claude Code, then task doctor
-cd hooks/tests && python3 -m unittest test_<name>   # one hook test file
+task install         # install this checkout for Claude Code
+task doctor
+python3 -m unittest discover -s hooks/tests -p test_<name>.py   # one hook test file, the full suite takes about 4 minutes
 ```
 
 - One task target per check and one CI job per target. `check` aggregates the small targets and
   holds no command of its own. CI calls the small targets, never `check`.
-- The full hook suite takes about 4 minutes, run it in the background. Hook tests import
-  `helper`, so run a single file from `hooks/tests`.
 - Workflows: `checks.yaml` runs every check as its own job, `install.yaml` smoke tests the
-  installer, `release.yaml` runs release-me, `renovate.yaml` runs self-hosted Renovate.
+  installer, `release.yaml` runs release-me with the release app token, and `renovate.yaml` runs
+  self-hosted Renovate for this repository.
 
 ## Deviations
 
