@@ -244,8 +244,51 @@ class MergeScopeTest(unittest.TestCase):
     def test_asks_for_a_merge_in_a_command_substitution(self):
         self.assert_asks("echo $(gh pr merge 12)")
 
+    def test_asks_for_a_merge_behind_leading_words_or_inside_a_substitution(self):
+        commands = (
+            "A=1 B=2 C=3 gh pr merge 5 --admin",
+            "nice -n 5 gh pr merge 5 --admin",
+            "sudo -u x gh pr merge 5 --admin",
+            "env -i PATH=x gh pr merge 5 --admin",
+            "echo a b $(gh pr merge 5 --admin)",
+            'echo a b "$(gh pr merge 5 --admin)"',
+            "echo a b `gh pr merge 5 --admin`",
+            'echo a b "`gh pr merge 5 --admin`"',
+            "cat a b <(gh pr merge 5 --admin)",
+            "timeout -s KILL 30 gh pr merge 5 --admin",
+            "find . -exec gh pr merge 5 --admin \\;",
+            "script -q /dev/null gh pr merge 5 --admin",
+            "time gh pr merge 5 --admin",
+            "(gh pr merge 5 --admin)",
+            "if true; then gh pr merge 5 --admin; fi",
+            "python3 -c \"import os; os.system('gh pr merge 5 --admin')\"",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assert_asks(command)
+
+    def test_stays_silent_for_a_path_or_an_assignment_named_gh(self):
+        for command in (
+            "X=gh pr merge",
+            "echo a b /opt/gh pr merge",
+            "echo 'a' \"$(echo gh)\" merge",
+        ):
+            with self.subTest(command=command):
+                self.assertIsNone(decision(self.run_merge(command)), command)
+
+    def test_stays_silent_for_a_parenthesis_in_a_quoted_commit_message(self):
+        commands = (
+            'rg "fix(hooks): gh pr merge" docs',
+            'git log "fix(hooks): gh and merge"',
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIsNone(decision(self.run_merge(command)), command)
+
     def test_stays_silent_when_text_only_names_gh_and_merge(self):
         commands = (
+            "gh issue comment 5 --body-file x",
+            "gh pr view 5 --json mergeable",
             "git commit -m 'docs: explain gh pr merge'",
             "gh pr create --title 'feat: merge without asking' --body-file body.md",
             "rg -n 'gh pr merge' docs",

@@ -70,6 +70,7 @@ MENTIONS_MERGE = re.compile(r"\bgh\b.*\bmerge\b|\bmerge\b.*\bgh\b")
 PLAIN_WORD = re.compile(r"^[A-Za-z0-9_./:=@%+,-]+$")
 EXPANSION_CHARS = "$`{}\\()*?[]"
 WRAPPERS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "xargs", "ssh"}
+WRAPPERS |= {"python", "python3", "perl", "ruby", "node"}
 SELECTOR_NUMBER = re.compile(r"^\d+$")
 SELECTOR_BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 SELECTOR_URL = re.compile(r"^https://([A-Za-z0-9.-]+)/([\w.-]+)/([\w.-]+)/pull/\d+/?$")
@@ -256,21 +257,97 @@ def _part_mentions_merge(part: str) -> bool:
                 return True
             if any(_is_merge_word(w) for w in rest):
                 return True
-        elif not plain and expansion:
+        elif not plain and expansion and not any(char.isspace() for char in word):
             lowered = stripped.lower()
             if ("g" in lowered and "h" in lowered) or any(_is_merge_word(w) for w in rest):
                 return True
     return False
 
 
-def mentions_merge(command: str) -> bool:
-    """Whether command may run a merge, decided on the shell structure.
+def live_text(command: str) -> str:
+    """command with every inert character replaced by "x", the live text kept as written.
 
-    Backslash newline pairs go first. Each part is judged on its command words. A shell
-    wrapper (`sh`, `bash`, `eval`, `xargs`, a pipe into a shell) hides a script in its
-    argument, so a command with one is matched on its text with the quoting removed.
+    Single quoted text is inert. Double quoted text is inert except inside `$(...)` and
+    backticks. Unquoted text, the inside of `$(...)`, `<(...)`, `(...)` and backticks is live.
+    """
+    out: list[str] = []
+    stack = ["U"]
+    index = 0
+    while index < len(command):
+        char = command[index]
+        top = stack[-1]
+        nxt = command[index + 1 : index + 2]
+        if top == "S":
+            out.append("x")
+            if char == "'":
+                stack.pop()
+        elif char == "\\":
+            out.append("xx")
+            index += 1
+        elif top == "D" and char == '"':
+            out.append("x")
+            stack.pop()
+        elif char == "`":
+            out.append("`")
+            if top == "B":
+                stack.pop()
+            else:
+                stack.append("B")
+        elif char == "$" and nxt == "(" or char in "<>" and nxt == "(" and top != "D":
+            out.append(char + "(")
+            stack.append("P")
+            index += 1
+        elif top == "D":
+            out.append("x")
+        elif char == "'":
+            out.append("x")
+            stack.append("S")
+        elif char == '"':
+            out.append("x")
+            stack.append("D")
+        elif char == "(":
+            out.append("(")
+            stack.append("P")
+        elif char == ")" and top == "P":
+            out.append(")")
+            stack.pop()
+        else:
+            out.append(char)
+        index += 1
+    return "".join(out)
+
+
+GH_WORD = re.compile(r"(?:^|(?<=[\s(`;|&]))gh(?=\s)")
+SEPARATORS = re.compile(r"[;|&)`\n]")
+
+
+def text_mentions_merge(command: str) -> bool:
+    """Whether the live text holds `gh`, then a `pr` word, then a `merge` word as a command.
+
+    `gh` must stand alone after the start, whitespace, `(`, a backtick, `;`, `|` or `&`, so
+    a path or an assignment value is no command. The words run to the next separator.
+    """
+    text = live_text(command)
+    for match in GH_WORD.finditer(text):
+        words = SEPARATORS.split(text[match.end() :], maxsplit=1)[0].split()
+        if "pr" in words and "merge" in words[words.index("pr") + 1 :]:
+            return True
+    return False
+
+
+def mentions_merge(command: str) -> bool:
+    """Whether command may run a merge, decided on the live text and the shell structure.
+
+    Backslash newline pairs go first. The live text is scanned for a standalone gh, then pr,
+    then merge, wherever it stands, so wrappers like sudo, nice and timeout, assignments and
+    substitutions are covered. Each part is also judged on its command words, for spellings
+    that hide gh or merge in an expansion. A shell wrapper (`sh`, `bash`, `eval`, `xargs`, a
+    pipe into a shell) hides a script in its argument, so a command with one is matched on its
+    text with the quoting removed.
     """
     command = command.replace("\\\n", "")
+    if text_mentions_merge(command):
+        return True
     parts = _common.command_parts(command)
     for part in parts:
         words = _common.shell_words(part)[:3]
