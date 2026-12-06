@@ -28,6 +28,7 @@ class WorktreeRebaseTest(unittest.TestCase):
         os.mkdir(self.repo)
         git(self.repo, "init", "-b", "main")
         git(self.repo, "commit", "--allow-empty", "-m", "chore: init")
+        git(self.repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
         self.worktree = os.path.join(self.repo, ".claude", "worktrees", "feat", "x")
         git(self.repo, "worktree", "add", "-b", "feat/x", self.worktree)
 
@@ -48,8 +49,22 @@ class WorktreeRebaseTest(unittest.TestCase):
         os.mkdir(sub)
         self.assertEqual(self.run_in(REBASE, sub), "allow")
 
-    def test_silent_on_default_branch_in_main_checkout(self):
+    def test_denies_on_default_branch_in_main_checkout(self):
         for command in (REBASE, SIGNOFF, RESET):
+            self.assertEqual(self.run_in(command, self.repo), "deny", command)
+
+    def test_denies_on_default_branch_when_origin_head_is_unset(self):
+        git(self.repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
+        for command in (REBASE, SIGNOFF, RESET):
+            self.assertEqual(self.run_in(command, self.repo), "deny", command)
+
+    def test_silent_in_worktree_when_origin_head_is_unset(self):
+        git(self.repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
+        for command in (REBASE, SIGNOFF, RESET):
+            self.assertIsNone(self.run_in(command, self.worktree), command)
+
+    def test_silent_for_other_commands_on_default_branch(self):
+        for command in ("git rebase origin/develop", "git reset --soft", "git status"):
             self.assertIsNone(self.run_in(command, self.repo), command)
 
     def test_silent_on_feature_branch_in_main_checkout(self):
@@ -57,12 +72,12 @@ class WorktreeRebaseTest(unittest.TestCase):
         for command in (REBASE, SIGNOFF, RESET):
             self.assertIsNone(self.run_in(command, self.repo), command)
 
-    def test_silent_on_default_branch_inside_a_linked_worktree(self):
+    def test_denies_on_default_branch_inside_a_linked_worktree(self):
         git(self.repo, "switch", "-c", "feat/z")
         other = os.path.join(self.repo, ".claude", "worktrees", "main-copy")
         git(self.repo, "worktree", "add", "--force", other, "main")
         for command in (REBASE, SIGNOFF, RESET):
-            self.assertIsNone(self.run_in(command, other), command)
+            self.assertEqual(self.run_in(command, other), "deny", command)
 
     def test_silent_on_detached_head_in_worktree(self):
         git(self.worktree, "switch", "--detach")
@@ -110,10 +125,14 @@ class WorktreeRebaseTest(unittest.TestCase):
         out = run_hook("worktree_rebase.py", bash_payload(RESET))
         self.assertIsNone(decision(out))
 
-    def test_never_denies(self):
+    def test_denies_only_on_the_default_branch(self):
+        git(self.repo, "switch", "-c", "feat/y")
         for cwd in (self.repo, self.worktree, self.tmp.name):
             for command in (REBASE, RESET, "git push --force origin main"):
                 self.assertNotEqual(self.run_in(command, cwd), "deny", command)
+
+    def test_never_denies_a_push(self):
+        self.assertIsNone(self.run_in("git push --force origin main", self.repo))
 
     def test_prints_empty_object_for_unparseable_input(self):
         out = run_hook("worktree_rebase.py", {"tool_input": None})
