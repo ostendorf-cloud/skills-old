@@ -66,16 +66,16 @@ Judge one pushed pull request as a different agent than the one that built it.
 11. A finding's line outside every diff hunk: anchor the comment at the nearest changed line in
     that file and name the real location in its body. None there: use the top level body.
 12. Verdict approve, independent per Independence: mark the pull request ready (`gh pr ready`).
-    It closes its issue by default: move the label to `done`. Whoever moves the label also runs
+    It closes its issues by default: move each label to `done`. Whoever moves the label also runs
     `gh pr ready`. A brief that keeps the routing with the orchestrator means the reviewer runs
     neither, and the report names that. A body saying `Part of #N` leaves the issue open: label
     `ready` when agent work is left, else `needs human`, and comment what is left.
 13. Approve, not independent: as step 15, `needs human`. The report names approve as the judgment.
-14. Verdict changes requested or blocked: move the label to `changes requested` or `blocked`,
+14. Verdict changes requested or blocked: move each label to `changes requested` or `blocked`,
     never undo `ready`, and end the verdict with a line that names the `implement` skill as the
     next step. The rework round starts there and reads this verdict.
 15. Verdict needs human, or config `work.reviewRounds` is set and the round count reaches it:
-    move the label to `needs human`. The round count is this skill's own verdict comments and
+    move each label to `needs human`. The round count is this skill's own verdict comments and
     formal reviews on the pull request, the one just posted included. Unset means no limit.
 16. Label now `needs human`: run `gh pr ready` when the `pr` skill's ready condition holds and
     only a human decision is left, otherwise (should findings included) leave it a draft.
@@ -122,7 +122,7 @@ Reads `.agent-skills.json` through the snippet in `~/.claude/skills/README.md`.
 - `work.reviewRounds`: review rounds before escalating to `needs human`. Default unset, no limit.
 - `models.review`, `models.reviewBoundary`: override the agent's model, default `sonnet`, `opus`.
 - `labels.reviewing`, `.ready`, `.done`, `.changesRequested`, `.needsHuman`, `.blocked`: defaults
-  in `~/.claude/skills/README.md`. Move a label with its snippet: one `ai:` label remains.
+  in `~/.claude/skills/README.md`. Move a label per issue with its snippet: one `ai:` label remains.
 - `review.token`: environment variable holding a token of the review app, see the Apps section
   of `github-as-code`. Default: unset, the verdict stands as a comment.
 - `verify`: command that proves a change is good.
