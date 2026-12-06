@@ -137,6 +137,15 @@ class StripWrappersTest(unittest.TestCase):
             "python3 -c 'print(1)'",
         )
 
+    def test_strips_mise_x_with_and_without_a_tool_spec_like_mise_exec(self):
+        for part in [
+            "mise x go@1.27.4 -- git push --force origin main",
+            "mise exec go@1.27.4 -- git push --force origin main",
+            "mise x -- git push --force origin main",
+            "mise exec -- git push --force origin main",
+        ]:
+            self.assertEqual(_common.strip_wrappers(part), "git push --force origin main", part)
+
     def test_strips_chained_wrapper_prefixes_in_any_order(self):
         self.assertEqual(
             _common.strip_wrappers("time env FOO=1 BAR=2 mise exec -- python3 -c 'print(1)'"),

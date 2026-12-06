@@ -922,16 +922,11 @@ RUN_GO_GET_WITHOUT_MISE = (
 def go_get_behind_mise(raw_part: str) -> bool:
     """Whether raw_part runs `go get` behind `mise x --`, `mise exec --` or
     `mise exec <tool> --`."""
-    words = shell_words_of(_common.strip_env_prefix(raw_part))
-    if len(words) < 3 or _common.token_name(words[0]) != "mise" or words[1] not in ("x", "exec"):
+    part = _common.strip_env_prefix(raw_part)
+    wrapped = _common.strip_mise_exec(part)
+    if wrapped == part:
         return False
-    # strip_wrappers reads a tool spec only behind `exec`, so `mise x <tool> --` is cut here.
-    rest = words[2:]
-    if rest[0] != "--" and len(rest) > 1 and rest[1] == "--":
-        rest = rest[1:]
-    if rest[0] != "--":
-        return False
-    return go_get_words(" ".join(rest[1:])) is not None
+    return go_get_words(wrapped) is not None
 
 
 def go_get_words(raw_part: str) -> Optional[tuple[list[str], int]]:
@@ -1111,6 +1106,31 @@ def mentions_git(text: str) -> bool:
     NUL bytes, in any case. Decides the outcome only when text cannot be read in full,
     so it errs towards yes."""
     return "git" in SPELLING_NOISE.sub("", text).lower()
+
+
+def may_need_reading(command: str) -> bool:
+    """Whether the hook has anything to decide on command. A command whose text, once the
+    shell has removed quoting, backslashes, NUL bytes and backslash newline pairs, holds
+    neither `git` nor `get` cannot run a git call or a `go get`, so main answers it before
+    any parsing or query. This is a superset of every segment that starts with git, also
+    behind env prefixes and wrappers, and it keeps a git call hidden in `sh -c`, `eval` or
+    a substitution on the full path.
+
+    The full reader turns the two characters backslash n and backslash t into a line
+    break and a tab for text fed to a shell, then joins backslash newline pairs, at every
+    level of nesting. The check reads the same decoded texts, so a git hidden behind a
+    printf or echo -e line break piped into a shell stays on the full path."""
+    text = command
+    for _ in range(NESTING_LIMIT + 2):
+        for variant in (text, text.replace("\\\\", "\\")):
+            flat = SPELLING_NOISE.sub("", variant.replace("\\\n", "")).lower()
+            if "git" in flat or "get" in flat:
+                return True
+        decoded = text.replace("\\n", "\n").replace("\\t", "\t")
+        if decoded == text:
+            return False
+        text = decoded
+    return True
 
 
 def git_calls(command: str, cwd: Optional[str], budget: Optional[Budget] = None) -> list[GitCall]:
@@ -2427,6 +2447,8 @@ def main() -> int:
     tool_input = payload.get("tool_input")
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if not isinstance(command, str) or not command:
+        return _common.emit_empty()
+    if not may_need_reading(command):
         return _common.emit_empty()
     cwd = payload.get("cwd")
 

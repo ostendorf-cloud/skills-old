@@ -44,6 +44,7 @@ class PreferOpenTofuTest(unittest.TestCase):
             "sudo -u ci terraform apply",
             "nice -n 10 terraform apply",
             "mise exec -- terraform plan",
+            "mise x terraform@1.9 -- terraform plan",
         ]:
             self.assertEqual(
                 decision(run_hook("prefer_opentofu.py", bash_payload(command, repo))),

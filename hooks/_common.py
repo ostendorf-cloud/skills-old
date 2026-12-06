@@ -445,12 +445,13 @@ def strip_wrappers(part: str) -> str:
     apply.
 
     Strips, in any combination and order: bare leading assignments through
-    strip_env_prefix, `mise exec --`, `mise x --`, `mise exec <tool> --` where the
-    tool spec is a single token with no spaces, `env` followed by zero or more
-    `NAME=value` assignments, and every wrapper in WRAPPER_VALUE_FLAGS together with
-    the flags it takes of its own, so `nice -n 10`, `sudo -u ci`, the clustered
-    `sudo -nu ci` and the abbreviated `nice --adj 10` are stripped as well as the bare
-    names. A wrapper not listed there, such as `timeout 5`, is left in place.
+    strip_env_prefix, `mise exec --`, `mise x --`, `mise exec <tool> --` and
+    `mise x <tool> --` where the tool spec is a single token with no spaces, `env`
+    followed by zero or more `NAME=value` assignments, and every wrapper in
+    WRAPPER_VALUE_FLAGS together with the flags it takes of its own, so `nice -n 10`,
+    `sudo -u ci`, the clustered `sudo -nu ci` and the abbreviated `nice --adj 10` are
+    stripped as well as the bare names. A wrapper not listed there, such as `timeout 5`,
+    is left in place.
 
     Each wrapper name is read through unquote_word and its basename, so `"sudo"` and
     `/usr/bin/nice` are recognised the same as the bare names.
@@ -464,21 +465,21 @@ def strip_wrappers(part: str) -> str:
     while current != previous:
         previous = current
         current = strip_env_prefix(current)
-        current = _strip_mise_exec(current)
+        current = strip_mise_exec(current)
         current = _strip_env_command(current)
         current = _strip_flagged_wrapper(current)
     return current
 
 
-def _strip_mise_exec(part: str) -> str:
-    """Removes a leading `mise exec --`, `mise x --` or `mise exec <tool> --` from
-    part, the tool a single token with no spaces."""
+def strip_mise_exec(part: str) -> str:
+    """Removes a leading `mise exec --`, `mise x --`, `mise exec <tool> --` or
+    `mise x <tool> --` from part, the tool a single token with no spaces."""
     tokens = shell_words(part)
     if len(tokens) < 2 or _resolved_name(tokens[0]) != "mise":
         return part
     if tokens[1] in ("exec", "x") and len(tokens) >= 3 and tokens[2] == "--":
         return " ".join(tokens[3:])
-    if tokens[1] == "exec" and len(tokens) >= 4 and tokens[3] == "--":
+    if tokens[1] in ("exec", "x") and len(tokens) >= 4 and tokens[3] == "--":
         return " ".join(tokens[4:])
     return part
 

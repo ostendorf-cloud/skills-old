@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for git_guard.py."""
 
+import ast
 import contextlib
 import io
 import json
@@ -390,6 +391,7 @@ class GitGuardTest(unittest.TestCase):
             "nice git push --force origin feat/thing",
             "mise exec -- git push --force origin feat/thing",
             "mise exec git@latest -- git push --force origin feat/thing",
+            "mise x go@1.27.4 -- git push --force origin feat/thing",
         ]:
             self.assertEqual(
                 decision(run_hook("git_guard.py", bash_payload(command, repo))), "deny", command
@@ -1900,6 +1902,82 @@ class ReadLimitTest(unittest.TestCase):
             "deny",
         )
         self.assert_both_platforms(["echo hello" + pad], None)
+
+
+class EarlyReturnTest(unittest.TestCase):
+    """A command that cannot name git or `go get` is answered before any parsing or
+    subprocess call, so a slow machine never delays it."""
+
+    def run_without_work(self, command: str) -> dict[str, Any]:
+        """Runs main with subprocess failing and the full check answering a sentinel deny."""
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(subprocess, "run", side_effect=AssertionError))
+            stack.enter_context(mock.patch.object(subprocess, "Popen", side_effect=AssertionError))
+            stack.enter_context(
+                mock.patch.object(git_guard, "command_violation", return_value="reached")
+            )
+            return run_main_in_process(command, os.getcwd(), "darwin")
+
+    def test_returns_an_empty_response_for_a_command_without_git_and_runs_nothing(self):
+        for command in [
+            "ls -la /tmp && echo hello | wc -l",
+            "mise x go@1.27.4 -- go build ./...",
+            "sudo -u ci nice -n 10 kubectl apply -f deploy.yaml",
+            "FOO=bar env make test",
+            "gh pr view 12",
+        ]:
+            self.assertEqual(self.run_without_work(command), {}, command)
+
+    def test_reads_every_command_that_may_name_git_or_go_get(self):
+        for command in [
+            "git status",
+            "GIT_TRACE=1 nice git push origin main",
+            "mise x go@1.27.4 -- git push",
+            "sh -c 'git push --force origin main'",
+            'echo "$(git push origin main)"',
+            "g\\\nit push origin main",
+            "g''it push origin main",
+            "GIT push origin main",
+            "go get ./...",
+            "printf 'gi\\\\\\nt push --force origin main\\n' | sh",
+            "echo -e 'gi\\\\\\nt push --force origin main' | sh",
+        ]:
+            with mock.patch.object(git_guard, "command_violation", return_value="reached"):
+                out = run_main_in_process(command, os.getcwd(), "darwin")
+            self.assertEqual(reason(out), "reached", command)
+
+    def test_denies_a_git_hidden_behind_a_decoded_line_break_in_a_shell_feed(self):
+        repo = git_repo()
+        checkout_feature(repo)
+        for command in [
+            "printf 'gi\\\\\\nt push --force origin main\\n' | sh",
+            "echo -e 'gi\\\\\\nt push --force origin main' | sh",
+        ]:
+            out = run_main_in_process(command, repo, "linux")
+            self.assertEqual(decision(out), "deny", command)
+
+    def test_reads_every_string_of_these_tests_that_holds_a_git_call_or_a_go_get(self):
+        with open(__file__, encoding="utf-8") as handle:
+            tree = ast.parse(handle.read())
+        texts = {
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        }
+        checked = 0
+        for text in sorted(texts):
+            try:
+                holds_git = bool(git_guard.git_calls(text, None))
+            except Exception:
+                holds_git = git_guard.mentions_git(text)
+            if holds_git or git_guard.go_get_words(text) is not None:
+                checked += 1
+                self.assertTrue(git_guard.may_need_reading(text), text)
+        self.assertGreater(checked, 500)
+
+    def test_leaves_nice_go_get_alone_as_before(self):
+        out = run_main_in_process("nice go get ./...", os.getcwd(), "darwin")
+        self.assertEqual(out, {})
 
 
 class NetworkShapeTest(unittest.TestCase):
