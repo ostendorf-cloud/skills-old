@@ -56,6 +56,13 @@ directory that already belongs to another target. Each target records its direct
 `uninstall`, `status` and `doctor` refuse a `--claude-dir` that does not match what was recorded.
 Moving a target to another directory means uninstalling it first.
 
+The herdr integration belongs to herdr. `task install` runs `herdr integration install claude`
+after the installer when `herdr` is on the path, so herdr keeps its own hook script and settings
+block current. The installer keeps every hook block it did not write and never touches
+`~/.claude/hooks`, so a run of `task install` or `uninstall` leaves that integration intact.
+Without `herdr` the step is skipped. The step covers the default installation only, a second
+installation with `--claude-dir` runs its own install.
+
 Run `task install` in your own terminal, not from an agent session. The installed settings deny
 an agent every write to the installed `settings.json` and `CLAUDE.md` of the directory it runs
 from, and to `~/.config/agent-skills`, so an unattended run cannot widen its own permissions.
