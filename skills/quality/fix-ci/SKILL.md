@@ -31,6 +31,9 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
    documented in `gh pr checks --help`.
    A bucket still `pending`: wait with one background command,
    `gh pr checks <number> --watch`, then read the buckets again and ignore its exit code.
+   `--watch` can return at once while the checks are not yet registered. Read
+   `gh pr checks <number>` once more and confirm every check passed on the head sha. A watch
+   that returned within seconds of a push is repeated until the list is not empty.
    Other skills cite this step for the wait rule.
 2. Classify the failure before touching anything: a real defect, an environment
    difference (tool version, missing dependency, platform, locale, timezone), a flake
