@@ -925,13 +925,7 @@ def go_get_behind_mise(raw_part: str) -> bool:
     words = shell_words_of(_common.strip_env_prefix(raw_part))
     if len(words) < 3 or _common.token_name(words[0]) != "mise" or words[1] not in ("x", "exec"):
         return False
-    # strip_wrappers reads a tool spec only behind `exec`, so `mise x <tool> --` is cut here.
-    rest = words[2:]
-    if rest[0] != "--" and len(rest) > 1 and rest[1] == "--":
-        rest = rest[1:]
-    if rest[0] != "--":
-        return False
-    return go_get_words(" ".join(rest[1:])) is not None
+    return go_get_words(_common.strip_wrappers(raw_part)) is not None
 
 
 def go_get_words(raw_part: str) -> Optional[tuple[list[str], int]]:

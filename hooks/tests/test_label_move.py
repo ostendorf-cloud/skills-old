@@ -155,6 +155,7 @@ class LabelMoveTest(unittest.TestCase):
             'env GH_HOST=github.example.com gh issue edit 44 --add-label "ai: working"',
             'mise exec -- gh issue edit 44 --add-label "ai: working"',
             'mise exec gh@2 -- gh issue edit 44 --add-label "ai: working"',
+            'mise x gh@2 -- gh issue edit 44 --add-label "ai: working"',
             'nice -n 10 gh issue edit 44 --add-label "ai: working"',
             'nohup gh pr edit 12 --add-label "ai: review requested"',
             'time gh pr edit 12 --add-label "ai: review requested"',

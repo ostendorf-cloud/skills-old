@@ -418,6 +418,7 @@ class IacFirstTest(unittest.TestCase):
             "env GH_HOST=github.example.com gh variable set REGION --body eu",
             "mise exec -- gh label delete bug",
             "mise exec gh@2 -- gh label delete bug",
+            "mise x gh@2 -- gh label delete bug",
             "nice -n 10 gh repo create owner/repo --private",
             "nohup gh label edit bug --color 000000",
             "time gh secret delete DEPLOY_KEY",

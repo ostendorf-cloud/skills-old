@@ -152,6 +152,7 @@ class CommitMessageTest(unittest.TestCase):
             "nice git commit -m 'added some stuff'",
             "mise exec -- git commit -m 'added some stuff'",
             "mise exec git@latest -- git commit -m 'added some stuff'",
+            "mise x go@1.27.4 -- git commit -m 'added some stuff'",
         ]:
             self.assertEqual(
                 decision(run_hook("commit_message.py", bash_payload(command))), "deny", command

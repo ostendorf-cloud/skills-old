@@ -619,6 +619,7 @@ class SecretGuardTest(unittest.TestCase):
             "env VAULT_ADDR=https://vault.example.com vault read secret/data/app",
             "mise exec -- tofu output database_password",
             "mise exec tofu@1.8 -- tofu output database_password",
+            "mise x tofu@1.8 -- tofu output database_password",
             "nice -n 10 tofu state show module.app.resource",
             "nohup tofu state pull",
             "time bao kv get secret/prod/app",

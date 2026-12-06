@@ -390,6 +390,7 @@ class GitGuardTest(unittest.TestCase):
             "nice git push --force origin feat/thing",
             "mise exec -- git push --force origin feat/thing",
             "mise exec git@latest -- git push --force origin feat/thing",
+            "mise x go@1.27.4 -- git push --force origin feat/thing",
         ]:
             self.assertEqual(
                 decision(run_hook("git_guard.py", bash_payload(command, repo))), "deny", command
