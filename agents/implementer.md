@@ -27,6 +27,8 @@ user. It commits, unless the brief hands the commit step to you.
 
 ## Rules
 
+- `Write` creates a file of any length in one call. A many line edit uses `Edit` with a large
+  `old_string`, or `Write` of the whole file after a `Read`.
 - Never push, fetch, clone or change a label. Never call the tracker.
 - Commit only when the brief asks for it. Load `commit`, stage only files the brief allows, and
   make one atomic commit per item the brief names. Without that ask, never commit or stage.

@@ -30,6 +30,7 @@ task check           # every check, one after another: lint:*, test:*, validate
 task --list          # one target per check: lint:*, test:*, validate
 task install         # install this checkout for Claude Code
 task doctor
+python3 -m unittest discover -s hooks/tests -p test_<name>.py   # one hook test file, the full suite takes about 4 minutes
 ```
 
 - One task target per check and one CI job per target. `check` aggregates the small targets and
@@ -42,8 +43,7 @@ task doctor
 
 - CI calls the small Task targets, with one exception: the `license` job in `checks.yaml` calls
   `ostendorf-cloud/workflows`' `reusable-license.yaml` instead of `task lint:license`. The shared
-  workflow pins addlicense itself, so the check cannot drift with this repository's `mise.toml`.
-  `task lint:license` stays and runs the same tool, flags and files locally.
+  workflow pins addlicense itself. `task lint:license` runs the same tool locally.
 - The `renovate-config` job in `checks.yaml` calls `ostendorf-cloud/workflows`'
   `reusable-renovate-config.yaml`, which pins Renovate itself. `task lint:renovate` runs the same
   two commands locally. The `mise.toml` pin and the shared pin move by hand, on the same major

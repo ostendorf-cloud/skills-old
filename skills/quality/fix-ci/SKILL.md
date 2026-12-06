@@ -31,6 +31,9 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
    documented in `gh pr checks --help`.
    A bucket still `pending`: wait with one background command,
    `gh pr checks <number> --watch`, then read the buckets again and ignore its exit code.
+   `--watch` can return at once while the checks are not yet registered. Read
+   `gh pr checks <number>` once more and confirm every check passed on the head sha. A watch
+   that returned within seconds of a push is repeated until the list is not empty.
    Other skills cite this step for the wait rule.
 2. Classify the failure before touching anything: a real defect, an environment
    difference (tool version, missing dependency, platform, locale, timezone), a flake
@@ -61,8 +64,8 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
 
 ## Sandbox limits
 
-- `task check` cannot finish in a sandboxed session when the repository has a Go module
-  (`proxy.golang.org` is blocked) or a frontend (the pnpm store lock is not writable).
+- `task check` cannot finish in a sandboxed session when a check needs a network host the
+  sandbox does not allow, or a build step whose package store is not writable.
 - That reproduces on an unmodified checkout. It is an environment limit, never evidence about a
   change, and never worth investigating per repository.
 - `mise x` and `mise exec` provision every pinned tool before running anything, so one tool
@@ -82,12 +85,10 @@ Find the real cause of a failing run and fix it, instead of rerunning the job.
 - When `task` cannot run at all, run the commands of the target from `Taskfile.yaml` directly,
   with the mise-pinned binary, through `mise exec` only when every pinned tool is installed. Report
   the target as not run and name the substitute.
-- `go get` runs alone from the module directory, because a `mise` wrapper keeps it inside the
-  sandbox. It may move to the background. Wait for its notice.
 - CI is the proof for a target that cannot run locally. The pull request lists it as not run.
-- A Go module missing from the cache fails with `x509: OSStatus -26276`. Never edit `go.mod` or
-  `go.sum` to match the cache. No session uses an offline `-modfile`.
-  A package that needs no uncached module still runs. CI proves the rest.
+- A dependency missing from the local cache fails to download. Never edit the lock or module
+  files to match the cache. Code that needs no uncached dependency still runs. CI proves the
+  rest. A Go module has its own notes in `go-tests`.
 - Run on macOS with task 3.54.0: `task --list` through the `HOME` route. No target was run
   through it. `HOME` also hides mise trust state, so a target through it fails with a mise
   trust error. Other platforms and `XDG_CACHE_HOME` are unverified.

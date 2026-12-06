@@ -28,7 +28,8 @@ One checkout, one session, without disturbing a branch another session already h
    Read the path back with `git worktree list` before it goes into a brief.
 3. Install dependencies inside the new worktree when a lock file exists there.
 4. Run every command for that session from inside `.claude/worktrees/<branch>`, never from the
-   original checkout.
+   original checkout. The orchestrator fetches and pushes: `cd <worktree>` as its own call,
+   then `git push` alone in the next call. An agent in the worktree never pushes or fetches.
 5. Once the branch's pull request merges: `git worktree remove .claude/worktrees/<branch>`, then
    `git branch -d <branch>`, then `git worktree prune`. A worktree lives as long as its pull
    request.

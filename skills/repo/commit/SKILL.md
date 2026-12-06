@@ -47,6 +47,8 @@ Turn the working tree into atomic, well described commits.
   sets `GIT_COMMITTER_EMAIL`, and `GIT_AUTHOR_EMAIL` for a new commit. The switch is for test
   runs. See `git-conventions`.
 - Signing stays whatever the repository already has configured. Never disable it.
+- A refused signing request is an owner step. Report it to the owner. After the owner approves
+  the signer, retry the same commit command once.
 - An unfixed security vulnerability in a public repository gets no exploit detail in a commit
   message: see the baseline's security vulnerability rule.
 
