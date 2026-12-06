@@ -100,7 +100,7 @@
       "matcher": "Bash",
       "timeout": 10,
       "decision": "allow",
-      "description": "Allows git rebase origin/main, git rebase --signoff origin/main and git reset --hard, each as the whole command, only in a linked worktree under .claude/worktrees on a branch that is not the default branch. Denies the same forms on the default branch in any checkout. Silent everywhere else, so the existing rules decide."
+      "description": "Allows git rebase origin/main, git rebase --signoff origin/main and git reset --hard, each as the whole command, only in a linked worktree under .claude/worktrees on a branch that is not the default branch. Denies the two exact rebase forms on the default branch in any checkout, and on any branch outside a linked worktree under .claude/worktrees. Never denies git reset --hard. Silent everywhere else, so the existing rules decide."
     },
     {
       "id": "scratchpad-path",

@@ -15,9 +15,15 @@ The allow needs all of these:
 - The rebase target is `origin/<default>`, the remote tracking default branch of the
   repository.
 
-The hook denies the same three forms when the checked out branch is the default branch,
-in any checkout, because `Bash(git rebase:*)` is a static allow. When origin/HEAD is
-unset the default branch is a guess (main or master), so the allow stays silent then.
+The hook denies the two exact rebase spellings in two cases, because `Bash(git rebase:*)`
+is a static allow:
+- The checked out branch is the default branch, in any checkout.
+- The checkout is not a linked worktree under `.claude/worktrees`, on any named branch,
+  so a rebase in the main checkout stays gated.
+Other spellings of a rebase (`-S`, `-q`, `git -C . rebase`) never reach this hook's deny
+and still pass through `Bash(git rebase:*)`. `git reset --hard` is never denied here.
+When origin/HEAD is unset the default branch is a guess (main or master), so the allow
+stays silent then.
 
 For everything else the hook says nothing and the existing rules decide, the settings
 and the other hooks. A deny rule or another hook's deny still wins over this allow, and
@@ -96,19 +102,28 @@ def main() -> int:
         branch = _common.run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd)
         if not branch:
             return _common.emit_empty()
-        if branch == default:
+        if kind == "rebase" and branch == default:
             return _common.deny(
                 EVENT,
-                f"A {kind} on the default branch {default} is not allowed. "
-                "Switch to a feature branch in a worktree first.",
+                f"A rebase on the default branch {default} is not allowed. "
+                "Rebase a feature branch in a worktree under .claude/worktrees instead.",
             )
-        # Only an allow needs a verified default branch. When origin/HEAD is unset,
-        # default_branch guesses main or master, good enough for the deny above and not
-        # for an allow, so the hook stays silent then.
-        if not _common.run_git(["symbolic-ref", "refs/remotes/origin/HEAD"], cwd):
+        if branch == default or branch == "HEAD":
             return _common.emit_empty()
         worktree = linked_worktree(cwd)
-        if worktree is None or branch == "HEAD":
+        if worktree is None:
+            if kind == "rebase":
+                return _common.deny(
+                    EVENT,
+                    f"A rebase of {branch} outside a linked worktree under "
+                    ".claude/worktrees is not allowed. Rebase in the branch's worktree "
+                    "or ask the owner.",
+                )
+            return _common.emit_empty()
+        # Only an allow needs a verified default branch. When origin/HEAD is unset,
+        # default_branch guesses main or master, good enough for a deny and not for an
+        # allow, so the hook stays silent then.
+        if not _common.run_git(["symbolic-ref", "refs/remotes/origin/HEAD"], cwd):
             return _common.emit_empty()
     except Exception:
         return _common.emit_empty()
