@@ -33,8 +33,10 @@ Delegate only where it pays, scope it tightly, and never leave an agent running.
   give it the result; a brief that tells it to fetch gets stale refs reported back as current.
 - The fetch hook denies `cd` and `-C`, so an agent in one repository cannot fetch another.
   A researcher or reviewer that must read another repository's remote state uses a throwaway
-  clone of it. The implementer never fetches and makes no clone, the orchestrator supplies
-  what it needs.
+  clone. The implementer never fetches or clones, the orchestrator supplies what it needs.
+- The orchestrator pushes. It runs `cd <worktree>` as its own call, then `git push` alone in
+  the next call. A brief never tells an implementer or a reviewer to push or fetch. A reviewer
+  that needs a head sha gets the fetched ref or a throwaway clone from the dispatcher.
 - Parallel spawning only for independent work. One agent waiting on another is sequential work
   pretending to be parallel.
 - The session collects the agents' baseline feedback and raises what is worth a change through
