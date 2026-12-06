@@ -1107,6 +1107,17 @@ def mentions_git(text: str) -> bool:
     return "git" in SPELLING_NOISE.sub("", text).lower()
 
 
+def may_need_reading(command: str) -> bool:
+    """Whether the hook has anything to decide on command. A command whose text, once the
+    shell has removed quoting, backslashes, NUL bytes and backslash newline pairs, holds
+    neither `git` nor `get` cannot run a git call or a `go get`, so main answers it before
+    any parsing or query. This is a superset of every segment that starts with git, also
+    behind env prefixes and wrappers, and it keeps a git call hidden in `sh -c`, `eval` or
+    a substitution on the full path."""
+    text = SPELLING_NOISE.sub("", command.replace("\\\n", "")).lower()
+    return "git" in text or "get" in text
+
+
 def git_calls(command: str, cwd: Optional[str], budget: Optional[Budget] = None) -> list[GitCall]:
     """Every git call command makes, wherever git stands in it.
 
@@ -2421,6 +2432,8 @@ def main() -> int:
     tool_input = payload.get("tool_input")
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if not isinstance(command, str) or not command:
+        return _common.emit_empty()
+    if not may_need_reading(command):
         return _common.emit_empty()
     cwd = payload.get("cwd")
 

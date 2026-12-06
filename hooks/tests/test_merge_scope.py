@@ -3,6 +3,7 @@
 """Tests for merge_scope.py. A fake gh first on the path stands in for the tracker."""
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -298,6 +299,53 @@ class MergeScopeTest(unittest.TestCase):
         for command in commands:
             with self.subTest(command=command):
                 self.assertIsNone(decision(self.run_merge(command)), command)
+
+    def test_returns_an_empty_response_for_a_non_git_command_and_runs_no_subprocess(self):
+        import contextlib
+        import io
+        import json
+
+        import merge_scope
+
+        for command in ["ls -la /tmp && echo hello | wc -l", "make test", "mise x -- go build"]:
+            buffer = io.StringIO()
+            payload = bash_payload(command, self.tmp.name)
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(contextlib.redirect_stdout(buffer))
+                stack.enter_context(
+                    unittest.mock.patch.object(subprocess, "run", side_effect=AssertionError)
+                )
+                stack.enter_context(
+                    unittest.mock.patch.object(subprocess, "Popen", side_effect=AssertionError)
+                )
+                stack.enter_context(
+                    unittest.mock.patch.object(
+                        merge_scope._common, "read_payload", return_value=payload
+                    )
+                )
+                merge_scope.main()
+            self.assertEqual(json.loads(buffer.getvalue()), {}, command)
+
+    def test_still_asks_for_the_forms_a_merge_hides_in(self):
+        for command in [
+            "gh pr merge 12 --admin",
+            "sudo -u ci gh pr merge 12",
+            "mise x gh@2 -- gh pr merge 12 --repo someone-else/tools",
+            "FOO=1 env gh pr merge 12",
+            "echo ok; gh pr merge 12 --auto",
+            "sh -c 'gh pr merge 12'",
+            'bash -c "gh pr merge 12"',
+            "g'h' pr merge 12",
+            "gh pr me$@rge 12",
+            "g${x}h pr merge 12",
+            "${GH} pr list",
+            "$(echo gh) pr merge 12",
+            "eval gh pr merge 12",
+            "echo 'gh pr merge 12' | sh",
+            "xargs gh pr merge < numbers.txt",
+        ]:
+            with self.subTest(command=command):
+                self.assert_asks(command)
 
     def test_asks_when_the_check_raises_after_the_command_is_read(self):
         import contextlib

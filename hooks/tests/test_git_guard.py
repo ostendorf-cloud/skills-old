@@ -1903,6 +1903,47 @@ class ReadLimitTest(unittest.TestCase):
         self.assert_both_platforms(["echo hello" + pad], None)
 
 
+class EarlyReturnTest(unittest.TestCase):
+    """A command that cannot name git or `go get` is answered before any parsing or
+    subprocess call, so a slow machine never delays it."""
+
+    def run_without_work(self, command: str) -> dict[str, Any]:
+        """Runs main with subprocess failing and the full check answering a sentinel deny."""
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(subprocess, "run", side_effect=AssertionError))
+            stack.enter_context(mock.patch.object(subprocess, "Popen", side_effect=AssertionError))
+            stack.enter_context(
+                mock.patch.object(git_guard, "command_violation", return_value="reached")
+            )
+            return run_main_in_process(command, os.getcwd(), "darwin")
+
+    def test_returns_an_empty_response_for_a_command_without_git_and_runs_nothing(self):
+        for command in [
+            "ls -la /tmp && echo hello | wc -l",
+            "mise x go@1.27.4 -- go build ./...",
+            "sudo -u ci nice -n 10 kubectl apply -f deploy.yaml",
+            "FOO=bar env make test",
+            "gh pr view 12",
+        ]:
+            self.assertEqual(self.run_without_work(command), {}, command)
+
+    def test_reads_every_command_that_may_name_git_or_go_get(self):
+        for command in [
+            "git status",
+            "GIT_TRACE=1 nice git push origin main",
+            "mise x go@1.27.4 -- git push",
+            "sh -c 'git push --force origin main'",
+            'echo "$(git push origin main)"',
+            "g\\\nit push origin main",
+            "g''it push origin main",
+            "GIT push origin main",
+            "go get ./...",
+        ]:
+            with mock.patch.object(git_guard, "command_violation", return_value="reached"):
+                out = run_main_in_process(command, os.getcwd(), "darwin")
+            self.assertEqual(reason(out), "reached", command)
+
+
 class NetworkShapeTest(unittest.TestCase):
     """A git fetch, pull or push leaves the sandbox only when it stands alone in the
     call. Any other shape runs inside the sandbox and fails with a host key error."""
