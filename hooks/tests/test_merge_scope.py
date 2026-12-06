@@ -300,28 +300,6 @@ class MergeScopeTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(decision(self.run_merge(command)), command)
 
-    def test_stays_silent_for_an_assignment_whose_value_expands(self):
-        commands = (
-            "S=/tmp/scratch; export HELM_PLUGINS=$S/plugins; helm unittest charts/app",
-            "G=$(go env GOMODCACHE)/github.com/acme/govue@v0.15.0/api; ls $G",
-            "cd /work/app && E=$(go env GOMODCACHE)/github.com/acme/lib@v0.1.0; "
-            "grep -n Err $E/errors.go",
-            "cd /work/app && G=$(go env GOMODCACHE)/github.com/acme/govue@v0.15.0/api; "
-            'grep -n "^func " $G/api.go | head -60',
-        )
-        for command in commands:
-            with self.subTest(command=command):
-                self.assertIsNone(decision(self.run_merge(command)), command)
-
-    def test_still_asks_when_an_assignment_hides_the_merge(self):
-        for command in (
-            "G=$(gh pr merge 12 --repo acme/tools); echo $G",
-            "X=gh; $X pr merge 12 --repo acme/tools",
-            "X=$(echo gh) $X pr merge 12",
-        ):
-            with self.subTest(command=command):
-                self.assert_asks(command)
-
     def test_returns_an_empty_response_for_a_non_git_command_and_runs_no_subprocess(self):
         import contextlib
         import io

@@ -69,7 +69,6 @@ RELEASE_LABEL = re.compile(r"^(auto)?release:")
 MENTIONS_MERGE = re.compile(r"\bgh\b.*\bmerge\b|\bmerge\b.*\bgh\b")
 PLAIN_WORD = re.compile(r"^[A-Za-z0-9_./:=@%+,-]+$")
 EXPANSION_CHARS = "$`{}\\()*?[]"
-ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")
 WRAPPERS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "xargs", "ssh"}
 WRAPPERS |= {"python", "python3", "perl", "ruby", "node"}
 SELECTOR_NUMBER = re.compile(r"^\d+$")
@@ -238,33 +237,6 @@ def _is_merge_word(word: str) -> bool:
     return stripped == "merge" or stripped.endswith("/merge")
 
 
-def _is_only_assignments(part: str) -> bool:
-    """Whether part holds nothing but variable assignments, after an optional `export`,
-    `declare`, `local` or `readonly`. An assignment value is never run as a command, and a
-    substitution inside it is judged on the live text of the whole command. A word that
-    follows the assignments is a command, so the part is then not only assignments."""
-    text = live_text(part).strip()
-    text = re.sub(r"^(?:export|declare|local|readonly)\s+", "", text)
-    if not text:
-        return False
-    position = 0
-    while position < len(text):
-        match = ASSIGNMENT.match(text, position)
-        if not match:
-            return False
-        position = match.end()
-        depth = 0
-        while position < len(text) and (depth > 0 or not text[position].isspace()):
-            if text[position] == "(":
-                depth += 1
-            elif text[position] == ")":
-                depth -= 1
-            position += 1
-        while position < len(text) and text[position].isspace():
-            position += 1
-    return True
-
-
 def _part_mentions_merge(part: str) -> bool:
     """Whether the command words of one part may run `gh ... merge`.
 
@@ -272,8 +244,6 @@ def _part_mentions_merge(part: str) -> bool:
     pattern further right never counts. A word that is not a plain literal but may expand
     to gh asks, and so does a gh whose next two words are not plain literals.
     """
-    if _is_only_assignments(part):
-        return False
     words = _common.shell_words(part)
     for index, word in enumerate(words[:3]):
         plain = bool(PLAIN_WORD.match(word))
