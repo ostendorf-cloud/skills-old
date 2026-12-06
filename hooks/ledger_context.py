@@ -3,14 +3,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """SessionStart hook. Adds the ledger of the current workstream as context.
 
-The ledger is one Markdown file per workstream, outside every repository:
-<org folder>/.ledger/<stream>.md. See the Ledger section of rules/main-session.md.
+The ledger is one Markdown file per workstream in the session start directory:
+<start dir>/.ledger/<stream>.md. See the Ledger section of rules/main-session.md.
 
-The ledger directory comes from AGENT_SKILLS_LEDGER_DIR when set. Otherwise the hook
-walks up from the session's cwd and takes the nearest `.ledger` directory above the
-outermost directory that holds a `.git` file or directory. A `.ledger` inside a repository
-is repository content and is ignored. Files that resolve outside the ledger directory,
-for example through a symlink, are ignored too. It never guesses a path that does not exist.
+The ledger directory comes from AGENT_SKILLS_LEDGER_DIR when set. Otherwise it is the
+`.ledger` directory in the session's cwd. The hook never searches parent directories and
+does not check for a repository. Files that resolve outside the ledger directory,
+for example through a symlink, are ignored. It never guesses a path that does not exist.
 
 The stream comes from AGENT_SKILLS_STREAM when set. Otherwise it is the first line of
 the file `<ledger dir>/current`. A stream name holds letters, digits, dot, dash and
@@ -89,33 +88,13 @@ WARN_SIZE = (
 
 
 def ledger_dir(cwd: str) -> Optional[str]:
-    """The ledger directory: the environment variable, else the nearest `.ledger` that sits
-    above every repository on the way up from cwd.
-
-    The ledger lives outside every repository, so a `.ledger` inside one is repository
-    content and is never read. A worktree can sit inside its main checkout, so the search
-    only starts above the outermost directory that holds a `.git` file or directory.
-    """
+    """The ledger directory: the environment variable, else `.ledger` in cwd when it is a
+    directory. Parent directories are never searched and cwd may be a repository."""
     configured = os.environ.get(ENV_DIR, "").strip()
     if configured:
         return configured if os.path.isdir(configured) else None
-    chain = []
-    current = os.path.realpath(cwd)
-    while True:
-        chain.append(current)
-        parent = os.path.dirname(current)
-        if parent == current:
-            break
-        current = parent
-    outermost = -1
-    for index, directory in enumerate(chain):
-        if os.path.lexists(os.path.join(directory, ".git")):
-            outermost = index
-    for directory in chain[outermost + 1 :]:
-        candidate = os.path.join(directory, LEDGER_DIRNAME)
-        if os.path.isdir(candidate):
-            return candidate
-    return None
+    candidate = os.path.join(cwd, LEDGER_DIRNAME)
+    return candidate if os.path.isdir(candidate) else None
 
 
 def inside(directory: str, path: str) -> bool:

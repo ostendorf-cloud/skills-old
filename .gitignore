@@ -5,3 +5,4 @@ __pycache__/
 .claude/worktrees/
 .claude/.cc-writes/
 settings/local.json
+.ledger/

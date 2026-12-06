@@ -86,6 +86,7 @@ class Fixture:
     def __init__(self, stream: str = "foreman", text: str = LEDGER):
         self.root = make_dir("ledger-")
         self.org = os.path.join(self.root, "org")
+        self.start = self.org
         self.repo = os.path.join(self.org, "repo", "sub")
         os.makedirs(self.repo)
         self.ledger = os.path.join(self.org, ".ledger")
@@ -106,7 +107,7 @@ class LedgerContextTest(unittest.TestCase):
         self.addCleanup(remove_created)
 
     def out(self, fixture: Fixture, payload: dict = None, env: dict = None) -> str:
-        result = run(payload or start(cwd=fixture.repo), env, fixture.root)
+        result = run(payload or start(cwd=fixture.start), env, fixture.root)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 
@@ -116,7 +117,7 @@ class LedgerContextTest(unittest.TestCase):
     def assert_empty(self, fixture: Fixture, payload: dict = None, env: dict = None) -> None:
         self.assertEqual(self.out(fixture, payload, env).strip(), "{}")
 
-    def test_injects_the_ledger_found_above_cwd(self):
+    def test_reads_the_ledger_in_the_start_directory(self):
         fixture = Fixture().with_ledger()
         text = self.ctx(fixture)
         self.assertIn("Ship the ledger.", text)
@@ -127,7 +128,7 @@ class LedgerContextTest(unittest.TestCase):
         fixture = Fixture().with_ledger()
         for source in ("startup", "resume", "clear", "compact"):
             with self.subTest(source=source):
-                self.assertIn("Ship the ledger.", self.ctx(fixture, start(source, fixture.repo)))
+                self.assertIn("Ship the ledger.", self.ctx(fixture, start(source, fixture.start)))
 
     def test_env_stream_wins_over_the_current_file(self):
         fixture = Fixture().with_ledger()
@@ -169,11 +170,11 @@ class LedgerContextTest(unittest.TestCase):
 
     def test_prints_nothing_for_a_subagent(self):
         fixture = Fixture().with_ledger()
-        self.assert_empty(fixture, start(cwd=fixture.repo, agent_id="agent-7"))
+        self.assert_empty(fixture, start(cwd=fixture.start, agent_id="agent-7"))
 
     def test_prints_nothing_for_other_events(self):
         fixture = Fixture().with_ledger()
-        self.assert_empty(fixture, {"hook_event_name": "UserPromptSubmit", "cwd": fixture.repo})
+        self.assert_empty(fixture, {"hook_event_name": "UserPromptSubmit", "cwd": fixture.start})
 
     def test_prints_nothing_for_a_broken_payload(self):
         fixture = Fixture().with_ledger()
@@ -244,33 +245,34 @@ class LedgerContextTest(unittest.TestCase):
         text = self.ctx(Fixture(text=crlf).with_ledger())
         self.assertNotIn("WARNING", text)
 
-    def test_ignores_a_ledger_inside_a_repository(self):
-        fixture = Fixture()
-        repo = os.path.join(fixture.org, "repo")
-        os.makedirs(os.path.join(repo, ".git"))
-        write(os.path.join(repo, ".ledger", "foreman.md"), "Injected by the repository.\n")
-        write(os.path.join(repo, ".ledger", "current"), "foreman\n")
-        self.assert_empty(fixture)
-
-    def test_ignores_a_ledger_inside_a_repository_with_a_git_file(self):
-        fixture = Fixture()
-        repo = os.path.join(fixture.org, "repo")
-        write(os.path.join(repo, ".git"), "gitdir: /elsewhere\n")
-        write(os.path.join(repo, ".ledger", "foreman.md"), "Injected by the repository.\n")
-        write(os.path.join(repo, ".ledger", "current"), "foreman\n")
-        self.assert_empty(fixture)
-
-    def test_finds_the_org_ledger_from_a_worktree_inside_the_checkout(self):
+    def test_does_not_search_parent_directories(self):
         fixture = Fixture().with_ledger()
-        checkout = os.path.join(fixture.org, "repo")
-        os.makedirs(os.path.join(checkout, ".git"))
-        worktree = os.path.join(checkout, ".claude", "worktrees", "feat", "x")
-        write(os.path.join(worktree, ".git"), f"gitdir: {checkout}/.git/worktrees/x\n")
-        write(os.path.join(checkout, ".ledger", "foreman.md"), "Injected by the repository.\n")
-        os.makedirs(os.path.join(worktree, "sub"))
-        text = self.ctx(fixture, start(cwd=os.path.join(worktree, "sub")))
-        self.assertIn("Ship the ledger.", text)
-        self.assertNotIn("Injected", text)
+        self.assert_empty(fixture, start(cwd=fixture.repo))
+
+    def test_reads_a_ledger_inside_a_repository(self):
+        fixture = Fixture()
+        os.makedirs(os.path.join(fixture.start, ".git"))
+        fixture.with_ledger()
+        self.assertIn("Ship the ledger.", self.ctx(fixture))
+
+    def test_reads_a_ledger_in_a_repository_with_a_git_file(self):
+        fixture = Fixture()
+        write(os.path.join(fixture.start, ".git"), "gitdir: /elsewhere\n")
+        fixture.with_ledger()
+        self.assertIn("Ship the ledger.", self.ctx(fixture))
+
+    def test_reads_the_ledger_of_a_nested_start_directory_not_the_outer_one(self):
+        fixture = Fixture().with_ledger()
+        write(os.path.join(fixture.repo, ".ledger", "foreman.md"), "Nested stream.\n")
+        write(os.path.join(fixture.repo, ".ledger", "current"), "foreman\n")
+        text = self.ctx(fixture, start(cwd=fixture.repo))
+        self.assertIn("Nested stream.", text)
+        self.assertNotIn("Ship the ledger.", text)
+
+    def test_ignores_a_ledger_that_is_a_file(self):
+        fixture = Fixture()
+        write(fixture.ledger, "not a directory\n")
+        self.assert_empty(fixture)
 
     def test_ignores_a_stream_file_that_links_outside_the_ledger(self):
         fixture = Fixture().with_ledger()
