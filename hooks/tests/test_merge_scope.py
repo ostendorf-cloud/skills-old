@@ -84,6 +84,62 @@ class MergeScopeTest(unittest.TestCase):
         for command in ("gh pr view 12", "git log --merges", "ls"):
             self.assertIsNone(decision(self.run_merge(command)), command)
 
+    def test_stays_silent_for_a_quoted_search_pattern_with_g_and_h(self):
+        for command in (
+            'grep -n "hLogin\\|hPassword\\|hStart" account/handlers_test.go',
+            "grep -n 'hLogin\\|hPassword' account/handlers_test.go",
+            'rg -n "gh|hg" --glob "*.go"',
+        ):
+            self.assertIsNone(decision(self.run_merge(command)), command)
+
+    def test_asks_for_a_quoted_word_that_expands_to_gh(self):
+        self.assert_asks('"g${x}h" pr merge 12')
+        self.assert_asks("g'h' pr merge 12")
+
+    def test_asks_for_a_quoted_script_after_a_shell_wrapper(self):
+        self.assert_asks("sh -c '${tool}gh'")
+        self.assert_asks("eval '${tool}gh'")
+
+    def test_stays_silent_for_a_git_grep_pattern_with_g_and_h(self):
+        self.assertIsNone(decision(self.run_merge("git grep 'pattern with g and h'")))
+        self.assertIsNone(decision(self.run_merge("git grep -n 'hLogin|hPassword' -- '*.go'")))
+
+    def test_stays_silent_for_an_rg_pattern_with_g_and_h(self):
+        self.assertIsNone(decision(self.run_merge("rg -n 'gh|hg' src")))
+
+    def test_stays_silent_for_a_search_pipeline_without_a_wrapper(self):
+        self.assertIsNone(decision(self.run_merge("grep -rn 'hLogin|gh' src | sort | uniq")))
+
+    def test_stays_silent_for_rg_without_a_replace_flag_and_for_grep_recursive(self):
+        self.assertIsNone(decision(self.run_merge("rg -in 'gh|hg' src")))
+        self.assertIsNone(decision(self.run_merge("grep -rn 'gh|hg' src")))
+
+    def test_asks_for_an_rg_replace_flag_with_a_quoted_pattern(self):
+        self.assert_asks("rg -r '${x}gh' pr src")
+        self.assert_asks("rg -nr '${x}gh' pr src")
+        self.assert_asks("rg --replace '${x}gh' pr src")
+        self.assert_asks("rg --replace='${x}gh' pr src")
+
+    def test_asks_for_an_rg_replace_flag_written_with_quotes_or_shortened(self):
+        for flag in ("'-r'", '"-r"', "\\-r", "'--replace'", "--repl", "--replac", '"--repl"'):
+            self.assert_asks(f"rg {flag} '${{x}}gh' pr src")
+
+    def test_asks_for_a_function_that_shadows_a_search_tool(self):
+        self.assert_asks("grep() { ${x}; }; grep '${x}gh' pr")
+        self.assert_asks("function rg { ${x}; }; rg '${x}gh' pr")
+
+    def test_asks_for_a_search_tool_given_by_path(self):
+        self.assert_asks("./grep '${x}gh' pr")
+        self.assert_asks("/tmp/rg '${x}gh' pr")
+
+    def test_asks_for_a_search_tool_piped_into_a_shell_wrapper(self):
+        self.assert_asks("rg --replace '${x}gh' pr src | sh")
+        self.assert_asks("grep '${x}gh' src | bash")
+
+    def test_asks_for_a_quoted_script_after_an_interpreter_outside_the_wrappers(self):
+        self.assert_asks("awk 'BEGIN{system(g\"h\")}'")
+        self.assert_asks("awk -f '${script}gh'")
+
     def test_asks_for_a_merge_outside_the_organisation(self):
         out = self.run_merge(f"gh pr merge 12 --repo {OTHER}/tools --merge")
         self.assertEqual(decision(out), "ask")

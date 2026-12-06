@@ -68,6 +68,7 @@ INFRASTRUCTURE_NAME = re.compile(r"(^|-)(infra|infrastructure)(-|$)")
 RELEASE_LABEL = re.compile(r"^(auto)?release:")
 MENTIONS_MERGE = re.compile(r"\bgh\b.*\bmerge\b|\bmerge\b.*\bgh\b")
 PLAIN_WORD = re.compile(r"^[A-Za-z0-9_./:=@%+,-]+$")
+SEARCH_TOOLS = {"grep", "egrep", "fgrep", "rg", "ag"}
 EXPANSION_CHARS = "$`{}\\()*?[]"
 WRAPPERS = {"sh", "bash", "zsh", "dash", "ksh", "eval", "xargs", "ssh"}
 WRAPPERS |= {"python", "python3", "perl", "ruby", "node"}
@@ -237,14 +238,65 @@ def _is_merge_word(word: str) -> bool:
     return stripped == "merge" or stripped.endswith("/merge")
 
 
-def _part_mentions_merge(part: str) -> bool:
+def _is_inert_quoted(word: str) -> bool:
+    """Whether word is one quoted span the shell leaves as written, like a search pattern."""
+    if len(word) < 2 or word[0] != word[-1] or word[0] not in "'\"":
+        return False
+    inner = word[1:-1]
+    if word[0] in inner:
+        return False
+    return word[0] == "'" or not any(char in inner for char in "$`")
+
+
+def _is_replace_flag(word: str) -> bool:
+    """Whether word may be an rg replace flag, which copies pattern text into the output.
+
+    Reads the word as the shell passes it, and counts a shortened long flag.
+    """
+    word = _strip_quotes(word)
+    if word.startswith("--"):
+        name = word[2:].split("=", 1)[0]
+        return len(name) >= 4 and "replace".startswith(name)
+    return word.startswith("-") and "r" in word
+
+
+def _is_search_command(words: list[str]) -> bool:
+    """Whether the part runs a bare search tool, so a quoted word after it is only a pattern."""
+    if not words:
+        return False
+    if words[0] == "rg":
+        return not any(_is_replace_flag(word) for word in words[1:])
+    if words[0] in SEARCH_TOOLS:
+        return True
+    return words[0] == "git" and len(words) > 1 and words[1] == "grep"
+
+
+def _search_exemption_holds(command: str, parts: list[str]) -> bool:
+    """Whether a search tool name in command can be trusted to mean the real tool.
+
+    It cannot when the command defines a function, which may shadow the name, or when any
+    part holds a shell wrapper, which may run the output of the search as a script.
+    """
+    if re.search(r"\(\s*\)|\bfunction\b", command):
+        return False
+    return not any(_has_wrapper(_common.shell_words(part)) for part in parts)
+
+
+def _has_wrapper(words: list[str]) -> bool:
+    """Whether one of the words is a shell wrapper that runs its argument as a script."""
+    return any(_strip_quotes(word).rsplit("/", 1)[-1] in WRAPPERS for word in words)
+
+
+def _part_mentions_merge(part: str, search_exempt: bool = False) -> bool:
     """Whether the command words of one part may run `gh ... merge`.
 
     Looks at the first three shell words only, so a commit message, a title or a search
     pattern further right never counts. A word that is not a plain literal but may expand
-    to gh asks, and so does a gh whose next two words are not plain literals.
+    to gh asks, and so does a gh whose next two words are not plain literals. A quoted word
+    stays inert only when search_exempt holds and the first word of the part is a search tool.
     """
     words = _common.shell_words(part)
+    searching = search_exempt and _is_search_command(words)
     for index, word in enumerate(words[:3]):
         plain = bool(PLAIN_WORD.match(word))
         stripped = _strip_quotes(word)
@@ -257,7 +309,12 @@ def _part_mentions_merge(part: str) -> bool:
                 return True
             if any(_is_merge_word(w) for w in rest):
                 return True
-        elif not plain and expansion and not any(char.isspace() for char in word):
+        elif (
+            not plain
+            and expansion
+            and not any(char.isspace() for char in word)
+            and not (searching and index > 0 and _is_inert_quoted(word))
+        ):
             lowered = stripped.lower()
             if ("g" in lowered and "h" in lowered) or any(_is_merge_word(w) for w in rest):
                 return True
@@ -351,11 +408,10 @@ def mentions_merge(command: str) -> bool:
     parts = _common.command_parts(command)
     for part in parts:
         words = _common.shell_words(part)[:3]
-        if any(_strip_quotes(word).rsplit("/", 1)[-1] in WRAPPERS for word in words) and (
-            MENTIONS_MERGE.search(_strip_quotes(command))
-        ):
+        if _has_wrapper(words) and MENTIONS_MERGE.search(_strip_quotes(command)):
             return True
-    return any(_part_mentions_merge(part) for part in parts)
+    exempt = _search_exemption_holds(command, parts)
+    return any(_part_mentions_merge(part, exempt) for part in parts)
 
 
 def main() -> int:
