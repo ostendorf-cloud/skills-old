@@ -23,13 +23,25 @@ One checkout, one session, without disturbing a branch another session already h
    `--no-track` the upstream write to `.git/config` can fail in a sandbox, after the branch exists
    and before the worktree does. Clear that state with `git worktree prune`, then
    `git branch -D <branch>`, then add again.
+   Run it from the main checkout, or give the worktree an absolute path. Never use a relative
+   path from inside another worktree, it nests the new one in that worktree.
+   Read the path back with `git worktree list` before it goes into a brief.
 3. Install dependencies inside the new worktree when a lock file exists there.
 4. Run every command for that session from inside `.claude/worktrees/<branch>`, never from the
    original checkout.
 5. Once the branch's pull request merges: `git worktree remove .claude/worktrees/<branch>`, then
    `git branch -d <branch>`, then `git worktree prune`. A worktree lives as long as its pull
-   request. A `could not lock config file .git/config` message on the remove is harmless once
+   request.
+   `git branch -d` checks against the local default branch, which can lag the remote. When it
+   fails with `not fully merged`, check the merge on the remote first:
+   `gh pr view <number> --json state,mergeCommit,headRefOid`. Allow `git branch -D <branch>` for
+   the branch of a merged pull request only when the state is `MERGED` and
+   `git rev-parse <branch>` equals `headRefOid`. A commit made after the last push would be lost.
+   Check and delete one branch at a time.
+   A `could not lock config file .git/config` message on the remove is harmless once
    `git worktree list` no longer shows the path. Prune afterwards.
+   A remove that reports an error can leave the entry marked `prunable` while the directory is
+   gone. Report that state to the owner, who runs `git worktree prune`.
 6. List existing worktrees with `git worktree list` and prune one left behind by a merged or
    abandoned branch. A session that ends checks for its own stale worktrees first.
 
