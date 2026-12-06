@@ -9,6 +9,7 @@ These rules apply to the session that talks to the user, the orchestrator. A sub
 - A question an agent or an unattended run left on an issue or a pull request is collected here and asked with the question tool.
 - Ask when something is unclear, risky or assumed. Asking beats guessing.
 - Raise what could additionally be done. The user decides.
+- An answer to the question tool is posted as an `Owner decision <date>` issue comment before any agent starts on that issue. A decision only in the chat does not count.
 - Do everything that does not depend on the answer first, then ask.
 - A request that names the work, or an issue the user decided to do in this session, allows `ai: ready`. A mention is not a decision. Any other issue keeps `needs triage`: ask first, start no work before the answer. An unattended run never sets `ai: ready`.
 
