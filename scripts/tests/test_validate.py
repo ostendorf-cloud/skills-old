@@ -10,6 +10,7 @@ import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 from _load import load_module
 
@@ -398,6 +399,78 @@ class ValidateTestCase(unittest.TestCase):
         code, output = run(self.root)
         self.assertEqual(code, 1)
         self.assertIn("without `--repo`", output)
+
+    def _documented_findings(self, snippet: str, fence: str = "sh") -> list:
+        write(
+            self.root / "settings" / "claude-ci.json",
+            json.dumps(
+                {"permissions": {"allow": ["Bash(git status:*)", "Bash(task check)"], "deny": []}}
+            ),
+        )
+        self._write_skill_with_body(f"Run:\n\n```{fence}\n{snippet}\n```")
+        return validate.check_documented_commands(self.root)
+
+    def test_detects_documented_command_without_an_allow_rule(self) -> None:
+        findings = self._documented_findings("git rebase origin/main")
+        self.assertEqual(len(findings), 1)
+        self.assertIn("`git rebase origin/main`", findings[0])
+        self.assertIn("skills/cat/myskill/SKILL.md:", findings[0])
+
+    def test_accepts_documented_command_with_a_prefix_allow_rule(self) -> None:
+        self.assertEqual(self._documented_findings("git status --short"), [])
+
+    def test_accepts_documented_command_with_an_exact_allow_rule(self) -> None:
+        self.assertEqual(self._documented_findings("task check"), [])
+
+    def test_prefix_allow_rule_does_not_match_a_longer_word(self) -> None:
+        self.assertEqual(len(self._documented_findings("git statusx")), 1)
+
+    def test_exact_allow_rule_does_not_match_extra_arguments(self) -> None:
+        self.assertEqual(len(self._documented_findings("task check --force")), 1)
+
+    def test_accepts_documented_command_on_the_exception_list(self) -> None:
+        exceptions = {"git rebase": "reason"}
+        with mock.patch.object(validate, "UNALLOWED_COMMAND_EXCEPTIONS", exceptions):
+            self.assertEqual(self._documented_findings("git rebase --abort"), [])
+
+    def test_skips_command_with_a_placeholder_in_the_subcommand_word(self) -> None:
+        self.assertEqual(self._documented_findings('git "$subcommand" --all'), [])
+        self.assertEqual(self._documented_findings("gh <command> view"), [])
+
+    def test_matches_a_placeholder_in_a_later_word_as_written(self) -> None:
+        self.assertEqual(self._documented_findings("git status <path>"), [])
+        self.assertEqual(len(self._documented_findings("git reset <sha>")), 1)
+
+    def test_checks_every_command_of_a_chain(self) -> None:
+        findings = self._documented_findings("git status && git reset --hard | cat")
+        self.assertEqual(len(findings), 1)
+        self.assertIn("`git reset --hard`", findings[0])
+
+    def test_joins_continuation_lines_and_drops_comments(self) -> None:
+        snippet = "# git reset\ngit status \\\n  --short  # list changes"
+        self.assertEqual(self._documented_findings(snippet), [])
+
+    def test_ignores_commands_of_unknown_tools_and_non_shell_fences(self) -> None:
+        self.assertEqual(self._documented_findings("rm -rf build"), [])
+        self.assertEqual(self._documented_findings("git reset --hard", fence="json"), [])
+
+    def test_ignores_documented_command_in_inline_code(self) -> None:
+        self._write_skill_with_body("Run `git reset --hard` now.")
+        write(
+            self.root / "settings" / "claude-ci.json",
+            json.dumps({"permissions": {"allow": []}}),
+        )
+        self.assertEqual(validate.check_documented_commands(self.root), [])
+
+    def test_skips_the_check_without_a_ci_settings_file(self) -> None:
+        self._write_skill_with_body("```sh\ngit reset --hard\n```")
+        self.assertEqual(validate.check_documented_commands(self.root), [])
+
+    def test_documented_command_check_runs_in_validate(self) -> None:
+        self._documented_findings("git reset --hard")
+        code, output = run(self.root)
+        self.assertEqual(code, 1)
+        self.assertIn("has no allow rule", output)
 
     def test_detects_short_description(self) -> None:
         write(
