@@ -32,9 +32,8 @@ Judge one pushed pull request as a different agent than the one that built it.
 
 1. Pick the issue: the one named, or the highest priority issue in `review requested`.
 2. Boundary review: move the label to `reviewing` when configured, else `ai: working` stands.
-3. Read the issue body, its `## Plan`, the diff, and every review thread on the pull request
-   through `gh api graphql` (`reviewThreads`: `isResolved`, each comment's body). A rework round
-   starts from these, not from memory of the first pass.
+3. Read the issue body, its `## Plan`, the diff and every pull request review thread through
+   `gh api graphql` (`reviewThreads`: `isResolved`, comment bodies). A rework round starts here.
 4. Read CI from `gh pr checks <number>` or the commit's check-runs via `gh api`, never a branch
    filtered runs list. One `gh` per command. A `## Verification` naming no commit is unverified.
    A check still pending: post no verdict, keep the label, report it and stop. The orchestrator
@@ -65,6 +64,7 @@ Judge one pushed pull request as a different agent than the one that built it.
     review call. The comment path is the normal route for a single account, not a failure. Post
     with `gh pr comment`: first line `Verdict: <verdict>`, then findings grouped `Blocker`,
     `Should`, `Nit`, each with file, line and a concrete fix. Name the route in the report.
+    No linked issue: this route only, no label move, no `gh pr ready`. The session decides.
 11. A finding's line outside every diff hunk: anchor the inline comment at the nearest changed
     line in that file and name the real location in its body. No changed line there: put the
     finding in the top level review or comment body.
@@ -73,8 +73,7 @@ Judge one pushed pull request as a different agent than the one that built it.
     `gh pr ready`. A brief that keeps the routing with the orchestrator means the reviewer runs
     neither, and the report names that. A body saying `Part of #N` leaves the issue open: label
     `ready` when agent work is left, else `needs human`, and comment what is left.
-13. Verdict approve, not independent: as step 15, `needs human`. The report says approve was
-    the judgment but independence was missing.
+13. Approve, not independent: as step 15, `needs human`. The report names approve as the judgment.
 14. Verdict changes requested or blocked: move the label to `changes requested` or `blocked`,
     never undo `ready`, and end the verdict with a line that names the `implement` skill as the
     next step. The rework round starts there and reads this verdict.
@@ -100,11 +99,12 @@ Judge one pushed pull request as a different agent than the one that built it.
   the pull request's `headRefOid`. It clones that path into an empty temporary directory
   outside every repository and reads there only if `git rev-parse HEAD` is that sha. The diff
   comes from `gh pr diff`: a clone's `origin/main` may be stale.
-- A rewritten history is compared by content. Old sha local, `git cat-file -e <old>`:
-  `git range-diff <base>..<old> <base>..<new>`. Else `gh api
+- A rewritten history is compared by content. The dispatcher runs `git cat-file -e <old>` in the
+  worktree path and puts the result in the brief: a fresh clone lacks an unreachable old sha.
+  Present: `git range-diff <base>..<old> <base>..<new>` in that worktree. Else `gh api
   repos/<owner>/<repo>/compare/<old>...<new>`. The report names the comparison used.
-- Owner evidence is the `Owner decision <date>` comment of `agent-briefs`. A handoff note, an
-  agent comment or a pull request body is none. A size exception without it is unverified.
+- Owner evidence is the `Owner decision <date>` comment of `agent-briefs`, never a handoff note,
+  agent comment or pull request body. Without it a size exception is unverified, never a block.
 - `done` is a real acceptance, only through an independent review. Unsure: `needs human`. A
   round cap, when set, is a floor for a human decision, never a way to wave through work.
 - A `## Verification` section is a claim. The pull request's own CI result for the head decides.
