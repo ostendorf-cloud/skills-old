@@ -52,6 +52,11 @@ FORMAT_HINT = (
     "refactor, perf, test, build, ci, revert, at most 72 characters. This applies "
     "inside a repository, not in a fixture under the session scratch directory."
 )
+DEFAULT_MERGE_SUBJECT = re.compile(r"^Merge (branch|remote-tracking branch|pull request) ")
+MERGE_HINT = (
+    " Never merge the default branch into a feature branch. "
+    "A feature branch takes the default branch by rebase only."
+)
 
 
 def mask_heredoc_substitutions(text: str) -> tuple[str, list[str]]:
@@ -167,7 +172,8 @@ def message_violation(message: str) -> Optional[str]:
     subject = lines[0]
 
     if len(subject) > SUBJECT_LIMIT or not HEADER.match(subject):
-        return f"Commit subject {subject!r} is not a Conventional Commit. {FORMAT_HINT}"
+        hint = MERGE_HINT if DEFAULT_MERGE_SUBJECT.match(subject) else ""
+        return f"Commit subject {subject!r} is not a Conventional Commit. {FORMAT_HINT}{hint}"
 
     if carries_forbidden_text(message):
         return (
