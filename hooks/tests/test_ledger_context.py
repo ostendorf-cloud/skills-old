@@ -226,7 +226,7 @@ class LedgerContextTest(unittest.TestCase):
         text = self.ctx(Fixture(text=body).with_ledger())
         self.assertIn("WARNING: the ledger has", text)
         self.assertIn("over the limit of 8000", text)
-        self.assertIn("merge no action items into one line per repository", text)
+        self.assertIn("merge no action items into one line per item group", text)
         self.assertNotIn("more than 24 hours ago", text)
         self.assertLess(text.index("WARNING"), text.index("Ship the ledger."))
 
@@ -489,7 +489,7 @@ class InventoryWarningTest(unittest.TestCase):
 
     def test_size_warning_names_what_helps_when_every_item_is_open(self):
         text = ledger_context.warnings("x" * (ledger_context.MAX_CHARS + 1), NOW)
-        self.assertIn("merge no action items into one line per repository", text)
+        self.assertIn("merge no action items into one line per item group", text)
         self.assertIn("drop merged and closed items", text)
         self.assertIn("shorten finished rows", text)
 

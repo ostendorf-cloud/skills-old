@@ -84,6 +84,15 @@
       "description": "On macOS, a Bash command that runs gh and is not exactly one gh call: behind cd, in a chain, with a pipe, in a loop, in a command substitution, behind the env command or with a redirection other than 2>&1. A leading NAME=value assignment is allowed. The sandbox fails such a call."
     },
     {
+      "id": "search-scope",
+      "script": "search_scope.py",
+      "event": "PreToolUse",
+      "matcher": "Bash",
+      "timeout": 10,
+      "decision": "deny",
+      "description": "gh search issues and gh search prs with --owner, also --owner=<org>. A session works in its own repository, so the denial names --repo <owner>/<name> as the form to use."
+    },
+    {
       "id": "merge-scope",
       "script": "merge_scope.py",
       "event": "PreToolUse",
