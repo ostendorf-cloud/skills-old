@@ -37,7 +37,7 @@ Applies to every session, every subagent and every repository. Conventions live 
 ## Work
 
 - Deliver the asked scope. Name what was left out and why.
-- A session works only in the repository it started in. Read, plan or change another repository only when the user names it. A proposal for a baseline, settings or infrastructure change goes to the repository that owns it, as an issue or a pull request. Nothing else there is touched.
+- A session works only in the repository it started in. Read, plan or change another repository only when the user names it. A session may open an issue in any other repository. It changes nothing else there: no commit, no pull request, no edit of an existing issue or pull request.
 - An issue or pull request of another repository is no part of the task. Name it once and move on.
 - Never drop, weaken or disable a feature or check to get past a problem. Report the blocker, what was tried and what it would take.
 - When a convention is missing, research current practice and confirm before applying it.
