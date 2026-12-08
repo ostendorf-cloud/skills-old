@@ -1,5 +1,52 @@
 # Changelog
 
+## [v0.5.0](https://github.com/ostendorf-cloud/skills-old/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+### Features
+
+- **rules:** limit a session to the repository it started in ([#443](https://github.com/ostendorf-cloud/skills-old/pull/443))
+- **validate:** check documented commands against the CI allow list ([#431](https://github.com/ostendorf-cloud/skills-old/pull/431))
+- **settings:** allow writing worktree paths of every repository ([#429](https://github.com/ostendorf-cloud/skills-old/pull/429))
+- **self-clear:** raise the rotation cap to 20 ([#428](https://github.com/ostendorf-cloud/skills-old/pull/428))
+- **hooks:** allow a rebase of a feature branch in a worktree ([#395](https://github.com/ostendorf-cloud/skills-old/pull/395))
+- **skills:** add a playwright skill ([#390](https://github.com/ostendorf-cloud/skills-old/pull/390))
+- **hooks:** merge without confirmation in the organisation ([#363](https://github.com/ostendorf-cloud/skills-old/pull/363))
+- **hooks:** read the ledger from the session start directory ([#361](https://github.com/ostendorf-cloud/skills-old/pull/361))
+- **skills:** add a preview-screenshots skill for interface previews ([#356](https://github.com/ostendorf-cloud/skills-old/pull/356))
+- **install:** run the herdr integration install after task install ([#354](https://github.com/ostendorf-cloud/skills-old/pull/354))
+- **validate:** require --repo in gh edit snippets ([#348](https://github.com/ostendorf-cloud/skills-old/pull/348))
+- **rules:** require an open item inventory and ledger pruning ([#309](https://github.com/ostendorf-cloud/skills-old/pull/309))
+- **settings:** record token use and plan limit per session ([#305](https://github.com/ostendorf-cloud/skills-old/pull/305))
+- **mods:** rotate the orchestrator context through a mod ([#304](https://github.com/ostendorf-cloud/skills-old/pull/304))
+- **hooks:** block a bold owner step without a question call ([#298](https://github.com/ostendorf-cloud/skills-old/pull/298))
+- **skills:** add a grill-me skill that closes open assumptions ([#284](https://github.com/ostendorf-cloud/skills-old/pull/284))
+- **agents:** add a researcher agent that stores sources and results ([#283](https://github.com/ostendorf-cloud/skills-old/pull/283))
+- **hooks:** inject the workstream ledger at session start ([#273](https://github.com/ostendorf-cloud/skills-old/pull/273))
+- **skills:** add agents-md skill and nested AGENTS.md scan ([#270](https://github.com/ostendorf-cloud/skills-old/pull/270))
+- **rules:** never make clear the only way on ([#272](https://github.com/ostendorf-cloud/skills-old/pull/272))
+- **work:** allow ai ready when the request names the work ([#271](https://github.com/ostendorf-cloud/skills-old/pull/271))
+
+### Bug Fixes
+
+- **hooks:** stop the merge hook asking for quoted search patterns ([#441](https://github.com/ostendorf-cloud/skills-old/pull/441))
+- **settings:** run helm pulls outside the sandbox ([#439](https://github.com/ostendorf-cloud/skills-old/pull/439))
+- **settings:** allow children of the worktree write globs ([#438](https://github.com/ostendorf-cloud/skills-old/pull/438))
+- **hooks:** strip mise x tool specs and gate git_guard early ([#435](https://github.com/ostendorf-cloud/skills-old/pull/435))
+- **hooks:** deny go get behind a mise wrapper ([#423](https://github.com/ostendorf-cloud/skills-old/pull/423))
+- **hooks:** match a failed headless browser in the skill reminder ([#403](https://github.com/ostendorf-cloud/skills-old/pull/403))
+- **hooks:** say a feature branch takes the default branch by rebase ([#392](https://github.com/ostendorf-cloud/skills-old/pull/392))
+- **hooks:** fire ask-owner only on the For you now marker ([#393](https://github.com/ostendorf-cloud/skills-old/pull/393))
+- **hooks:** let secret_guard pass reference names and placeholders ([#346](https://github.com/ostendorf-cloud/skills-old/pull/346))
+- **hooks:** read git commit -am with several -m like git ([#342](https://github.com/ostendorf-cloud/skills-old/pull/342))
+- **commit:** sign off commits where a DCO check applies ([#315](https://github.com/ostendorf-cloud/skills-old/pull/315))
+- **hooks:** allow a worktree branch push through git -C ([#302](https://github.com/ostendorf-cloud/skills-old/pull/302))
+- **skills:** close the baseline gaps found in the rollout ([#306](https://github.com/ostendorf-cloud/skills-old/pull/306))
+- **hooks:** name the github module in the IaC refusal ([#303](https://github.com/ostendorf-cloud/skills-old/pull/303))
+- **hooks:** read each commit segment's own heredoc ([#294](https://github.com/ostendorf-cloud/skills-old/pull/294))
+- **hooks:** judge only the git commit segment of a commit command ([#287](https://github.com/ostendorf-cloud/skills-old/pull/287))
+- **settings:** allow reads of installed skills and agents ([#278](https://github.com/ostendorf-cloud/skills-old/pull/278))
+- **settings:** allow reading the installer state file ([#269](https://github.com/ostendorf-cloud/skills-old/pull/269))
+
 ## [v0.4.0](https://github.com/ostendorf-cloud/skills/compare/v0.3.0...v0.4.0) (2026-11-24)
 
 ### Features
